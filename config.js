@@ -1,6 +1,6 @@
 const CONFIG = {
   url: 'https://fymfzpmalfrydcfdgwku.supabase.co',
-  anonKey: 'COLE_AQUI_A_CHAVE_sb_publishable', // Project Settings > API Keys > Publishable key
+  anonKey: 'sb_publishable_M0HC9EJOYGjwTdslDhvwgg_xGUh0FkV', // Project Settings > API Keys > Publishable key
   bucket: 'LIGA',
   inscricaoUrl: '' // link do formulário de inscrição
 };
