@@ -1,4 +1,4 @@
-:root{--fundo:#031a3d;--marinho:#052865;--aco:#4b5a6e;--faixa:#02142f;--gelo:#c3c8d0;--destaque:#aab2be;--titulo:#fff;--erro:#ffb4a9;--heat:170,178,190;color-scheme:dark}
+:root{--fundo:#262624;--marinho:#30302e;--aco:#4a4944;--faixa:#1f1e1d;--gelo:#c2c0b6;--destaque:#c8c5ba;--titulo:#faf9f5;--erro:#ff9b8f;--heat:200,197,186;color-scheme:dark}
 [data-tema=claro]{--fundo:#f7f8fa;--marinho:#fff;--aco:#c3c9d2;--faixa:#eceff3;--gelo:#2b3440;--destaque:#4a5565;--titulo:#0f1722;--erro:#b3261e;--heat:74,85,101;color-scheme:light}
 .barra{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 table{width:100%;border-collapse:collapse}
@@ -11,3 +11,6 @@ td,th{padding:.4rem;border-bottom:1px solid var(--aco);text-align:left}
 .tg button.eu{background:var(--destaque);border-color:var(--destaque)}
 .tg button.eu::after{content:'✓';color:var(--fundo)}
 input[type=checkbox]{width:auto}
+details{border-bottom:1px solid var(--aco);padding:.2rem 0}
+summary{cursor:pointer;padding:.5rem 0;font-weight:600;color:var(--titulo)}
+.chk{display:flex;gap:.5rem;align-items:center}

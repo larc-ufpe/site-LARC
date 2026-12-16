@@ -7,8 +7,9 @@ const TABELAS = {
     ['image_url','Imagem','file','image/*'],['link_url','Link externo','url'],['file_url','Documento','file','.pdf,.ppt,.pptx,.doc,.docx']] },
   events: { nome: 'Eventos', campos: [['title','Título'],['event_date','Data','date'],['location','Local'],['description','Descrição','textarea']] },
   documents: { nome: 'Documentos', campos: [['title','Título'],['description','Descrição','textarea'],['file_url','PDF','file','.pdf']] },
-  profiles: { nome: 'Permissões', campos: [['name','Nome'],['role','Perfil','select',['participante','admin']]] },
+  profiles: { nome: 'Permissões', campos: [['name','Nome'],['role','Perfil','select',['participante','admin']],['aprovado','Aprovado','select',['true','false']]] },
   disp: { nome: 'Disponibilidade', campos: [], custom: true },
+  com: { nome: 'Membros e avisos', campos: [], custom: true },
   team: { nome: 'Direção', campos: [['name','Nome'],['role','Cargo'],['sort_order','Ordem','number'],['photo_url','Foto','file','image/*']] }
 };
 let tabela = 'projects', editando = null;
@@ -45,7 +46,7 @@ function formulario(reg) {
       const v = esc(reg?.[k]);
       let campo = `<input name="${k}" type="${tipo}" value="${v}" ${k === 'title' || k === 'name' ? 'required' : ''}>`;
       if (tipo === 'textarea') campo = `<textarea name="${k}" rows="4">${v}</textarea>`;
-      if (tipo === 'select') campo = `<select name="${k}">${op.map(o => `<option ${reg?.[k] === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+      if (tipo === 'select') campo = `<select name="${k}">${op.map(o => `<option ${String(reg?.[k]) === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
       if (tipo === 'file') campo = `<input name="${k}" type="file" accept="${op}">${v ? '<small>Já há um arquivo. Envie outro só para substituir.</small>' : ''}`;
       return `<label>${rotulo}${campo}</label>`;
     }).join('') +
@@ -58,7 +59,7 @@ async function listar() {
   const dados = checar(await db.from(atual).select('*').order('id', { ascending: false }));
   if (atual !== tabela) return;
   $('registros').innerHTML = dados.map(r =>
-    `<li>${esc(r.title || r.name)}${r.role ? ' (' + esc(r.role) + ')' : ''} <button data-editar="${r.id}">Editar</button> <button class="alt" data-excluir="${r.id}">Excluir</button></li>`
+    `<li>${esc(r.title || r.name)}${r.role ? ' (' + esc(r.role) + (r.aprovado === false ? ', pendente' : '') + ')' : ''} <button data-editar="${r.id}">Editar</button> <button class="alt" data-excluir="${r.id}">Excluir</button></li>`
   ).join('') || '<li>Nenhum registro. Use o formulário acima.</li>';
   $('registros').onclick = e => {
     const { editar, excluir } = e.target.dataset;
@@ -93,7 +94,7 @@ function abrir(nova) {
   $('registros').innerHTML = '';
   $('custom').innerHTML = '';
   $('editor').hidden = !!TABELAS[nova].custom;
-  if (TABELAS[nova].custom) { $('editor').innerHTML = ''; tentar(renderDisp); return; }
+  if (TABELAS[nova].custom) { $('editor').innerHTML = ''; tentar(CUSTOM[nova]); return; }
   formulario();
   tentar(listar);
 }
@@ -196,4 +197,48 @@ $('custom').addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target.elements;
   tentar(() => salvarDisp(db.from('availability_official').insert({ member_name: f.n.value.trim(), team: f.t.value, grid: {} })));
+});
+
+// ---- Membros, aprovação e avisos (e-mail em cópia oculta e links de WhatsApp) ----
+const CUSTOM = { disp: renderDisp, com: renderCom };
+let det = [], tpl = {};
+const tel = p => { const x = (p || '').replace(/\D/g, ''); return x.length >= 10 && x.length <= 11 ? '55' + x : x; };
+const fdata = d => new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+async function renderCom() {
+  const hoje = new Date().toLocaleDateString('sv');
+  const [dt, pf, re, ev, ta] = (await Promise.all([
+    db.from('member_details').select('*').order('full_name'),
+    db.from('profiles').select('*').order('name'),
+    db.from('meetings').select('*').gte('scheduled_at', new Date().toISOString()).order('scheduled_at').limit(1),
+    db.from('events').select('*').gte('event_date', hoje).order('event_date').limit(1),
+    db.from('kanban_tasks').select('*').neq('status', 'concluido').not('due_date', 'is', null).order('due_date').limit(8)])).map(checar);
+  det = dt;
+  tpl = {
+    reuniao: re[0] ? `Reunião da LARC: ${re[0].title}, ${fdata(re[0].scheduled_at)}.${re[0].meet_url ? ' Link: ' + re[0].meet_url : ''}` : '',
+    evento: ev[0] ? `Evento da LARC: ${ev[0].title}, ${ev[0].event_date}.${ev[0].location ? ' Local: ' + ev[0].location : ''}` : '',
+    tarefas: ta.length ? 'Atividades com prazo próximo:\n' + ta.map(t => `- ${t.title} (${t.assignee || 'sem responsável'}, até ${t.due_date})`).join('\n') : ''
+  };
+  const pend = pf.filter(p => p.aprovado === false && p.role !== 'admin');
+  $('custom').innerHTML = `<h2>Cadastros aguardando aprovação (${pend.length})</h2>` +
+    (pend.map(p => { const x = det.find(y => y.user_id === p.id) || {}; return `<div class="card"><strong>${esc(x.full_name || p.name)}</strong> · ${esc(x.email)} · ${esc(x.phone)} · ${esc(x.course)} ${esc(x.period)} · ${esc(x.team)}<br><button data-apm="${p.id}">Aprovar</button></div>`; }).join('') || '<p>Nenhum cadastro pendente.</p>') +
+    `<h2>Enviar aviso</h2>
+    <div class="barra"><select id="aud" aria-label="Público"><option>Todos</option>${EQUIPES.map(t => `<option>${t}</option>`).join('')}</select>
+    <button class="alt" data-tpl="reuniao">Próxima reunião</button><button class="alt" data-tpl="evento">Próximo evento</button><button class="alt" data-tpl="tarefas">Atividades com prazo</button></div>
+    <textarea id="txt" rows="5" style="width:100%" placeholder="Mensagem" aria-label="Mensagem"></textarea>
+    <div class="barra"><button data-gerar="1">Gerar e-mail e WhatsApp</button></div><div id="saida"></div>
+    <h2>Membros (${det.length})</h2><div style="overflow-x:auto"><table><tr><th>Nome</th><th>E-mail</th><th>Celular</th><th>Curso</th><th>Equipe</th><th>Avisos</th></tr>${det.map(x => `<tr><td>${esc(x.full_name)}</td><td>${esc(x.email)}</td><td>${esc(x.phone)}</td><td>${esc(x.course)} ${esc(x.period)}</td><td>${esc(x.team)}</td><td>${x.notify_email ? 'e-mail ' : ''}${x.notify_phone ? 'WhatsApp' : ''}</td></tr>`).join('')}</table></div>`;
+}
+$('custom').addEventListener('click', e => {
+  const d = e.target.dataset;
+  if (d.apm) tentar(async () => { checar(await db.from('profiles').update({ aprovado: true }).eq('id', d.apm).select()); await renderCom(); status('Membro aprovado.'); });
+  if (d.tpl) $('txt').value = tpl[d.tpl] || 'Nada agendado para este item.';
+  if (d.gerar) {
+    const txt = $('txt').value.trim();
+    if (!txt) { status('Escreva a mensagem antes de gerar.', true); return; }
+    const alvo = det.filter(x => $('aud').value === 'Todos' || x.team === $('aud').value);
+    const em = alvo.filter(x => x.notify_email && x.email), wa = alvo.filter(x => x.notify_phone && tel(x.phone));
+    $('saida').innerHTML = `<p>${em.length} de ${alvo.length} aceitaram e-mail; ${wa.length} aceitaram WhatsApp.</p>` +
+      (em.length ? `<a class="btn" href="mailto:?bcc=${encodeURIComponent(em.map(x => x.email).join(','))}&subject=${encodeURIComponent('Aviso da LARC UFPE')}&body=${encodeURIComponent(txt)}">Abrir e-mail para ${em.length} pessoas (cópia oculta)</a>` : '') +
+      `<ul class="lista">${wa.map(x => `<li>${esc(x.full_name)} <a href="https://wa.me/${tel(x.phone)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Abrir no WhatsApp</a></li>`).join('')}</ul>`;
+  }
 });

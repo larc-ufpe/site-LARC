@@ -13,54 +13,65 @@
 html,body{height:100%;margin:0}
 body{background:var(--fundo);color:var(--gelo);font:15px/1.5 'IBM Plex Sans',sans-serif;overflow:hidden}
 h1,h2,h3,b{font-family:'Space Grotesk',sans-serif;color:var(--titulo);margin:.2rem 0 .6rem}
+h2{font-size:1.25rem}h3{font-size:1rem}
 a{color:var(--destaque)}
 [hidden]{display:none!important}
 #app{height:100dvh;display:grid;grid-template:56px 1fr/76px 1fr}
 #top{grid-column:1/3;display:flex;align-items:center;gap:.8rem;padding:0 1rem;background:var(--marinho);border-bottom:1px solid var(--aco)}
 #top b{margin:0;white-space:nowrap}
 #busca{flex:1;max-width:26rem;margin:0 auto}
-#rail{background:var(--faixa);display:flex;flex-direction:column;border-right:1px solid var(--aco)}
+#rail{background:var(--faixa);display:flex;flex-direction:column;border-right:1px solid var(--aco);overflow-y:auto}
 #rail a{display:grid;justify-items:center;gap:2px;padding:.7rem 0;font-size:11px;text-decoration:none;color:var(--gelo);border-left:3px solid transparent}
 #rail a.on{color:var(--titulo);background:var(--marinho);border-color:var(--destaque)}
 #rail svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
 main{overflow:auto;padding:1.25rem}
 #aviso{position:fixed;bottom:0;left:0;right:0;margin:0;padding:.5rem 1rem;background:var(--marinho);border-top:1px solid var(--aco);z-index:5}
 #aviso:empty{display:none}
-.erro{color:var(--erro)}.atraso{color:var(--erro)}
+.erro,.atraso{color:var(--erro)}
 input,select,textarea,button,.btn{font:inherit;padding:.4rem .6rem;border-radius:4px;border:1px solid var(--aco);background:var(--marinho);color:var(--titulo)}
 button,.btn{background:var(--destaque);color:var(--fundo);border-color:var(--destaque);cursor:pointer;text-decoration:none;display:inline-block}
 button.alt{background:transparent;color:var(--destaque)}
 .card{background:var(--marinho);border:1px solid var(--aco);border-radius:6px;padding:.8rem;margin:.5rem 0}
-.barra{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 .duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1.5rem}
 .cols{display:grid;grid-template-columns:repeat(4,minmax(14rem,1fr));gap:.8rem;overflow-x:auto}
 .col{background:var(--faixa);border-radius:6px;padding:.6rem}
 .tag{font-size:12px;border:1px solid var(--destaque);border-radius:9px;padding:0 .5rem}
 .passada{opacity:.6}
-table{width:100%;border-collapse:collapse}td,th{padding:.4rem;border-bottom:1px solid var(--aco);text-align:left}
-.prog{height:8px;background:var(--faixa);border-radius:4px;min-width:80px}.prog i{display:block;height:100%;background:var(--destaque);border-radius:4px}
-#login{max-width:22rem;margin:15vh auto;display:grid;gap:.8rem;padding:1.5rem}
+td,th{padding:.3rem .4rem}
+.entrada{max-width:26rem;margin:6vh auto;padding:1.5rem;overflow:auto;max-height:90dvh}
+.entrada form{display:grid;gap:.7rem}
+label{display:grid;gap:.2rem}
 :focus-visible{outline:2px solid var(--titulo);outline-offset:2px}
-@media(max-width:700px){#app{grid-template:56px 1fr 64px/1fr}#top{grid-column:1}#rail{grid-row:3;flex-direction:row;border-top:1px solid var(--aco);border-right:0}#rail a{flex:1;border-left:0;border-top:3px solid transparent}#rail a.on{border-color:var(--destaque)}.nome{display:none}#aviso{bottom:64px}}
+@media(max-width:700px){#app{grid-template:56px 1fr 64px/1fr}#top{grid-column:1}#rail{grid-row:3;flex-direction:row;border-top:1px solid var(--aco);border-right:0}#rail a{flex:1;border-left:0;border-top:3px solid transparent;font-size:10px}#rail a.on{border-color:var(--destaque)}.nome{display:none}#aviso{bottom:64px}}
 </style>
 </head>
 <body>
 <p id="aviso" role="status"></p>
-<form id="login" class="card" hidden onsubmit="return false">
+<div id="entrada" class="card entrada" hidden>
 <h1>Portal LARC UFPE</h1>
-<label>E-mail<input name="email" type="email" required autocomplete="username" style="width:100%"></label>
-<label>Senha<input name="password" type="password" required autocomplete="current-password" style="width:100%"></label>
+<div class="barra"><button data-lt="login">Entrar</button><button class="alt" data-lt="cadastro">Criar cadastro</button></div>
+<form id="login" onsubmit="return false">
+<label>E-mail<input name="email" type="email" required autocomplete="username"></label>
+<label>Senha<input name="password" type="password" required autocomplete="current-password"></label>
 <button>Entrar</button>
-<a href="./index.html">Voltar ao site</a>
 </form>
+<form id="cadastro" hidden onsubmit="return false"></form>
+<p><a href="./index.html">Voltar ao site</a></p>
+</div>
+<div id="pendente" class="card entrada" hidden>
+<h1>Cadastro em análise</h1>
+<p>Seu cadastro foi recebido. A diretoria precisa aprovar seu acesso ao portal. Volte aqui depois da aprovação.</p>
+<button class="alt sair">Sair</button>
+</div>
 <div id="app" hidden>
 <header id="top">
 <img src="./logo.svg" alt="" width="32" height="32"><b>LARC UFPE</b>
 <input id="busca" type="search" placeholder="Buscar nesta página" aria-label="Buscar">
 <a id="meet" class="btn" target="_blank" rel="noopener">Google Meet</a>
-<button id="tema" class="alt" type="button">Modo claro</button><span id="usuario" class="nome"></span>
+<button id="tema" class="alt" type="button">Modo claro</button>
+<a id="usuario" class="nome" href="#perfil" title="Meu cadastro"></a>
 <a id="adminlink" href="./admin.html" hidden>Admin</a>
-<button id="sair" class="alt">Sair</button>
+<button class="alt sair">Sair</button>
 </header>
 <nav id="rail" aria-label="Módulos"></nav>
 <main><div id="vista"></div></main>
@@ -70,15 +81,15 @@ table{width:100%;border-collapse:collapse}td,th{padding:.4rem;border-bottom:1px 
 <script src="./disp.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const VIEWS = { visao: 'Visão geral', reunioes: 'Reuniões', projetos: 'Projetos', disp: 'Disponibilidade', okrs: 'OKRs' };
+const VIEWS = { visao: 'Visão geral', reunioes: 'Reuniões', projetos: 'Projetos', disp: 'Disponibilidade', okrs: 'OKRs', docs: 'Documentos' };
 const ICON = { visao: 'M3 11l9-8 9 8v9H3z', reunioes: 'M3 7h12v10H3zM15 11l6-4v10l-6-4', projetos: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z',
-  disp: 'M4 5h16v15H4zM4 10h16M9 5v15M15 5v15', okrs: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z' };
+  disp: 'M4 5h16v15H4zM4 10h16M9 5v15M15 5v15', okrs: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z', docs: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7' };
 const AREAS = ['Geral', 'SCARA PRR / Digital Twin', 'Seguidor de Linha', 'Braço Robótico', 'Gestão & Extensão', 'Mentoria'];
 const PROJ = AREAS.slice(1, 5);
 const COLS = [['a_fazer', 'A Fazer'], ['em_andamento', 'Em Andamento'], ['em_revisao', 'Em Revisão'], ['concluido', 'Concluído']];
 const TAGS = ['Alta', 'Média', 'Baixa', 'Robótica', 'Controle', 'Automação'];
-const ST = ['No prazo', 'Em atenção', 'Concluído'];
-let eu = null, membros = [], proj = PROJ[0], ciclo = null;
+const CATS = ['Estatuto', 'Atas', 'Outros'];
+let eu = null, membros = [], proj = PROJ[0], ciclo = null, okMembro = null, dAba = 'oficial';
 
 const msg = (t, erro) => { $('aviso').textContent = t; $('aviso').className = erro ? 'erro' : ''; };
 async function tentar(f) {
@@ -93,7 +104,19 @@ const inp = (n, ph, t = 'text', req) => `<input name="${n}" type="${t}" placehol
 const del = (t, id) => `<button class="alt" data-del="${t}:${id}" aria-label="Excluir">×</button>`;
 const nada = '<p>Nada por aqui ainda.</p>';
 const abrirLink = (u, t) => safeUrl(u) ? `<a href="${safeUrl(u)}" target="_blank" rel="noopener">${t}</a>` : '';
+const val = f => Object.fromEntries([...f.elements].filter(e => e.name).map(e => [e.name, e.type === 'checkbox' ? e.checked : e.value.trim()]));
+const camposCad = (v = {}) => `
+<label>Nome completo<input name="full_name" required value="${esc(v.full_name)}" autocomplete="name"></label>
+<label>Celular (WhatsApp, com DDD)<input name="phone" type="tel" required value="${esc(v.phone)}" autocomplete="tel" placeholder="(81) 90000-0000"></label>
+<label>Curso<input name="course" value="${esc(v.course)}"></label>
+<label>Período<input name="period" value="${esc(v.period)}" placeholder="ex.: 7º"></label>
+<label>Equipe${sel('team', ['Controle', 'Robótica', 'Ainda não definida'], v.team)}</label>
+<label class="chk"><input type="checkbox" name="notify_email" ${v.notify_email ? 'checked' : ''}> Aceito receber avisos da liga por e-mail</label>
+<label class="chk"><input type="checkbox" name="notify_phone" ${v.notify_phone ? 'checked' : ''}> Aceito receber avisos por celular (WhatsApp)</label>
+<small>Seus dados ficam visíveis só para você e para a diretoria e servem apenas para a gestão da liga.</small>`;
 
+$('cadastro').innerHTML = `<label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+<label>Senha (mínimo 8 caracteres)<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>${camposCad()}<button>Enviar cadastro</button>`;
 $('rail').innerHTML = Object.entries(VIEWS).map(([k, n]) =>
   `<a href="#${k}" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg><span>${n}</span></a>`).join('');
 $('meet').href = safeUrl(CONFIG.meetUrl) || 'https://meet.google.com/';
@@ -112,13 +135,24 @@ async function rVisao() {
   <h2>Suas tarefas</h2><p>${ta.length} em aberto no quadro de projetos.</p></div></div>`;
 }
 
+function baixarIcs(m) {
+  const f = d => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const ini = new Date(m.scheduled_at), fim = new Date(+ini + 36e5);
+  const t = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LARC UFPE//PT', 'BEGIN:VEVENT', 'UID:m' + m.id + '@larc-ufpe', 'DTSTAMP:' + f(new Date()),
+    'DTSTART:' + f(ini), 'DTEND:' + f(fim), 'SUMMARY:' + String(m.title || '').replace(/[,;\n]/g, ' '), 'DESCRIPTION:' + (m.meet_url || ''),
+    'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:Reunião da LARC', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([t], { type: 'text/calendar' }));
+  a.download = 'reuniao-larc.ics';
+  a.click();
+}
 async function rReun() {
-  const d = ok(await db.from('meetings').select('*').order('scheduled_at', { ascending: false }));
+  const d = window.__reun = ok(await db.from('meetings').select('*').order('scheduled_at', { ascending: false }));
   $('vista').innerHTML = `<h2>Reuniões</h2>
   <form class="card barra" data-t="meetings">${inp('title', 'Título', 'text', 1)}${sel('team_area', AREAS)}<input name="scheduled_at" type="datetime-local" required aria-label="Data e hora">${inp('meet_url', 'Link do Meet (https://meet.google.com/...)', 'url')}<button>Agendar</button></form>
   ${d.map(m => `<article class="card item ${new Date(m.scheduled_at) < new Date() ? 'passada' : ''}"><strong>${esc(m.title)}</strong> <span class="tag">${esc(m.team_area)}</span> ${del('meetings', m.id)}<br><small>${fmt(m.scheduled_at)}</small>
-  <div class="barra">${safeUrl(m.meet_url) ? `<a class="btn" href="${safeUrl(m.meet_url)}" target="_blank" rel="noopener">Entrar na reunião (Google Meet)</a><button class="alt" data-copy="${safeUrl(m.meet_url)}">Copiar link</button>` : ''}</div>
-  <textarea id="n${m.id}" rows="3" placeholder="Pauta e ata" aria-label="Pauta e ata" style="width:100%;margin-top:.5rem">${esc(m.notes)}</textarea><button class="alt" data-ata="${m.id}">Salvar pauta/ata</button></article>`).join('') || nada}`;
+  <div class="barra">${safeUrl(m.meet_url) ? `<a class="btn" href="${safeUrl(m.meet_url)}" target="_blank" rel="noopener">Entrar (Google Meet)</a><button class="alt" data-copy="${safeUrl(m.meet_url)}">Copiar link</button>` : ''}<button class="alt" data-ics="${m.id}">Adicionar ao calendário</button></div>
+  <details><summary>Pauta e ata</summary><textarea id="n${m.id}" rows="3" aria-label="Pauta e ata" style="width:100%">${esc(m.notes)}</textarea><button class="alt" data-ata="${m.id}">Salvar pauta/ata</button></details></article>`).join('') || nada}`;
 }
 
 async function rProj() {
@@ -134,12 +168,10 @@ async function rDisp() {
   const [of, mine] = (await Promise.all([
     db.from('availability_official').select('*').order('member_name'),
     db.from('availability_submissions').select('*').eq('user_id', eu.id).order('created_at', { ascending: false }).limit(1)])).map(ok);
-  const ult = mine[0], meuOf = of.find(o => o.user_id === eu.id);
-  const base = ult?.grid || meuOf?.grid || {};
-  $('vista').innerHTML = `<h2>Planilha oficial de disponibilidade</h2>${painelDisp(of)}${consultaDisp()}
-  <h2>Meus horários</h2>
-  <p>${ult ? `Última solicitação: <strong>${esc(ult.status)}</strong> em ${fmt(ult.created_at)}.${ult.note ? ' Observação: ' + esc(ult.note) : ''}` : 'Você ainda não enviou seus horários.'}
-  Marque os horários em que está livre e envie: eles entram na planilha oficial depois da aprovação da diretoria.</p>
+  const ult = mine[0], meuOf = of.find(o => o.user_id === eu.id), base = ult?.grid || meuOf?.grid || {};
+  const abas = `<div class="barra"><h2>Disponibilidade</h2><button class="${dAba === 'oficial' ? '' : 'alt'}" data-dab="oficial">Planilha oficial</button><button class="${dAba === 'meus' ? '' : 'alt'}" data-dab="meus">Meus horários</button></div>`;
+  if (dAba === 'oficial') { $('vista').innerHTML = abas + painelDisp(of) + consultaDisp(); return; }
+  $('vista').innerHTML = abas + `<p>${ult ? `Última solicitação: <strong>${esc(ult.status)}</strong> em ${fmt(ult.created_at)}.${ult.note ? ' Observação: ' + esc(ult.note) : ''}` : 'Você ainda não enviou seus horários.'} Marque quando está livre e envie para análise da diretoria.</p>
   <div class="barra">${sel('team', EQUIPES, ult?.team || meuOf?.team)}<button data-envia="1">Enviar para análise</button></div>
   <div style="overflow-x:auto"><table class="tg"><tr><th></th>${SLOTS.map(s => `<th>${s}</th>`).join('')}</tr>${DIAS.map(di => `<tr><th>${di}</th>${SLOTS.map(s => {
     const k = di + '|' + s;
@@ -157,7 +189,6 @@ async function enviarDisp() {
   rota();
 }
 
-let okMembro = null;
 function calcOkr() {
   document.querySelectorAll('[data-sem]').forEach(s => {
     let D = 0, G = 0;
@@ -172,24 +203,34 @@ function calcOkr() {
 async function rOkrs() {
   ciclo = ciclo || hoje().slice(0, 7);
   const d = ok(await db.from('okr_atividades').select('*').eq('cycle', ciclo).order('activity_date', { nullsFirst: false }).order('id'));
-  const nomes = [...new Set([...membros.map(m => m.name), ...d.map(o => o.member_name)])].filter(Boolean).sort();
-  okMembro = nomes.includes(okMembro) ? okMembro : (nomes.includes(eu.nome) ? eu.nome : nomes[0]);
+  const nomes = [...new Set(membros.map(m => m.name))].filter(Boolean).sort();
+  okMembro = nomes.includes(okMembro) ? okMembro : nomes.includes(eu.nome) ? eu.nome : nomes[0];
   const pct = l => { const g = l.reduce((s, o) => s + Number(o.goal || 0), 0); return g ? Math.round(l.reduce((s, o) => s + Number(o.done || 0), 0) / g * 100) : 0; };
   const resumo = nomes.filter(n => d.some(o => o.member_name === n)).map(n => {
     const m = d.filter(o => o.member_name === n);
     return `<tr class="item"><td>${esc(n)}</td>${[1, 2, 3, 4].map(w => `<td>${pct(m.filter(o => o.week === w))}%</td>`).join('')}<td>${pct(m)}%</td></tr>`;
   }).join('');
   const meus = d.filter(o => o.member_name === okMembro);
-  $('vista').innerHTML = `<div class="barra"><h2>OKRs semanais</h2><input type="month" id="ciclo" value="${esc(ciclo)}" aria-label="Mês"><select id="okm" aria-label="Membro">${nomes.map(n => `<option ${n === okMembro ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
-  <h3>Resumo do mês</h3><table><tr><th>Membro</th><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 3</th><th>Sem. 4</th><th>Mês</th></tr>${resumo || '<tr><td colspan="6">Nenhuma atividade neste mês.</td></tr>'}</table>
-  <h3>${esc(okMembro)}</h3>${[1, 2, 3, 4].map(w => `<section data-sem="${w}"><div class="barra"><h3>Semana ${w}: <span class="ps">0%</span></h3><button class="alt" data-addok="${w}">+ Atividade</button></div>
-  <table><tr><th>Data</th><th>Atividade</th><th>Concluído</th><th>Objetivo</th><th>%</th><th></th></tr>${meus.filter(o => o.week === w).map(o => `<tr class="item" data-r><td><input type="date" value="${esc(o.activity_date)}" data-okc="${o.id}:activity_date" aria-label="Data"></td><td><input value="${esc(o.activity)}" data-okc="${o.id}:activity" aria-label="Atividade" style="width:100%"></td><td><input type="number" step="any" value="${esc(o.done)}" data-okc="${o.id}:done" style="width:5rem" aria-label="Concluído"></td><td><input type="number" step="any" value="${esc(o.goal)}" data-okc="${o.id}:goal" style="width:5rem" aria-label="Objetivo"></td><td class="p">0%</td><td>${del('okr_atividades', o.id)}</td></tr>`).join('')}</table></section>`).join('')}`;
+  $('vista').innerHTML = `<div class="barra"><h2>OKRs</h2><input type="month" id="ciclo" value="${esc(ciclo)}" aria-label="Mês"><select id="okm" aria-label="Membro">${nomes.map(n => `<option ${n === okMembro ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+  <details><summary>Resumo do mês</summary><table><tr><th>Membro</th><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 3</th><th>Sem. 4</th><th>Mês</th></tr>${resumo || '<tr><td colspan="6">Nenhuma atividade neste mês.</td></tr>'}</table></details>
+  ${[1, 2, 3, 4].map(w => { const l = meus.filter(o => o.week === w); return `<details data-sem="${w}" ${l.length ? 'open' : ''}><summary>Semana ${w} · <span class="ps">0%</span></summary>${l.length ? `<table><tr><th>Data</th><th>Atividade</th><th>Concluído</th><th>Objetivo</th><th>%</th><th></th></tr>${l.map(o => `<tr class="item" data-r><td><input type="date" value="${esc(o.activity_date)}" data-okc="${o.id}:activity_date" aria-label="Data"></td><td><input value="${esc(o.activity)}" data-okc="${o.id}:activity" aria-label="Atividade" style="width:100%"></td><td><input type="number" step="any" value="${esc(o.done)}" data-okc="${o.id}:done" style="width:5rem" aria-label="Concluído"></td><td><input type="number" step="any" value="${esc(o.goal)}" data-okc="${o.id}:goal" style="width:5rem" aria-label="Objetivo"></td><td class="p">0%</td><td>${del('okr_atividades', o.id)}</td></tr>`).join('')}</table>` : ''}<button class="alt" data-addok="${w}">+ Atividade</button></details>`; }).join('')}`;
   $('ciclo').onchange = e => { ciclo = e.target.value || ciclo; rota(); };
   $('okm').onchange = e => { okMembro = e.target.value; rota(); };
   calcOkr();
 }
 
-const R = { visao: rVisao, reunioes: rReun, projetos: rProj, disp: rDisp, okrs: rOkrs };
+async function rDocs() {
+  const d = ok(await db.from('internal_docs').select('*').order('created_at', { ascending: false }));
+  const adm = eu.role === 'admin';
+  $('vista').innerHTML = `<h2>Documentos</h2>${adm ? `<form id="docf" class="card barra"><input name="title" placeholder="Título" required aria-label="Título">${sel('category', CATS)}<input name="file" type="file" required aria-label="Arquivo"><button>Enviar documento</button></form>` : ''}
+  ${CATS.map(c => { const l = d.filter(x => x.category === c); return l.length ? `<h3>${c}</h3>${l.map(x => `<div class="card item barra"><strong>${esc(x.title)}</strong><small>${fmt(x.created_at)}</small><button class="alt" data-doc="${esc(x.file_path)}">Abrir</button>${adm ? `<button class="alt" data-deldoc="${x.id}:${esc(x.file_path)}" aria-label="Excluir">×</button>` : ''}</div>`).join('')}` : ''; }).join('') || nada}`;
+}
+async function rPerfil() {
+  const d = ok(await db.from('member_details').select('*').eq('user_id', eu.id).maybeSingle()) || {};
+  $('vista').innerHTML = `<h2>Meu cadastro</h2><p>${esc(eu.email)}</p><form id="perfilf" class="card" style="display:grid;gap:.7rem;max-width:28rem">${camposCad(d)}<button>Salvar</button></form>`;
+}
+
+const R = { visao: rVisao, reunioes: rReun, projetos: rProj, disp: rDisp, okrs: rOkrs, docs: rDocs, perfil: rPerfil };
 function filtrar() {
   const q = $('busca').value.toLowerCase();
   document.querySelectorAll('#vista .item').forEach(e => e.hidden = !!q && !e.textContent.toLowerCase().includes(q));
@@ -203,8 +244,38 @@ addEventListener('hashchange', () => { msg(''); rota(); });
 $('busca').oninput = filtrar;
 
 document.addEventListener('submit', e => {
-  const f = e.target.closest('form[data-t]');
-  if (!f) return;
+  const f = e.target;
+  if (f.id === 'cadastro') {
+    e.preventDefault();
+    return tentar(async () => {
+      const { email, password, ...dados } = val(f);
+      const r = ok(await db.auth.signUp({ email, password, options: { data: dados } }));
+      f.reset();
+      if (r.session) { msg('Cadastro enviado.'); await iniciar(); }
+      else msg('Cadastro enviado. Confirme seu e-mail (veja também o spam) e depois entre. A diretoria precisa aprovar seu acesso.');
+    });
+  }
+  if (f.id === 'perfilf') {
+    e.preventDefault();
+    return tentar(async () => {
+      const v = val(f);
+      ok(await db.from('member_details').upsert({ user_id: eu.id, email: eu.email, ...v, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }).select());
+      if (v.full_name) eu.nome = v.full_name;
+      msg('Cadastro atualizado.');
+    });
+  }
+  if (f.id === 'docf') {
+    e.preventDefault();
+    return tentar(async () => {
+      const el = f.elements, arq = el.file.files[0];
+      const path = `${el.category.value.toLowerCase()}/${Date.now()}-${arq.name.normalize('NFD').replace(/[^\w.-]+/g, '')}`;
+      ok(await db.storage.from('INTERNO').upload(path, arq));
+      try { ok(await db.from('internal_docs').insert({ title: el.title.value.trim(), category: el.category.value, file_path: path }).select()); }
+      catch (err) { await db.storage.from('INTERNO').remove([path]); throw err; }
+      msg('Documento enviado.'); rota();
+    });
+  }
+  if (!f.dataset.t) return;
   e.preventDefault();
   tentar(async () => {
     const o = {};
@@ -223,18 +294,36 @@ document.addEventListener('submit', e => {
 document.addEventListener('click', e => {
   const b = e.target.closest('button'), d = b?.dataset;
   if (!d) return;
+  if (d.lt) {
+    $('login').hidden = d.lt !== 'login'; $('cadastro').hidden = d.lt !== 'cadastro';
+    document.querySelectorAll('[data-lt]').forEach(x => x.classList.toggle('alt', x !== b));
+  }
+  if (b.classList.contains('sair')) tentar(sair);
   if (d.del && confirm('Excluir este item?')) tentar(async () => {
     const [t, id] = d.del.split(':');
     if (!ok(await db.from(t).delete().eq('id', id).select()).length) throw new Error('Nada foi excluído (sem permissão).');
     msg('Excluído.'); rota();
   });
+  if (d.deldoc && confirm('Excluir este documento?')) tentar(async () => {
+    const i = d.deldoc.indexOf(':'), id = d.deldoc.slice(0, i), path = d.deldoc.slice(i + 1);
+    if (!ok(await db.from('internal_docs').delete().eq('id', id).select()).length) throw new Error('Nada foi excluído (sem permissão).');
+    await db.storage.from('INTERNO').remove([path]);
+    msg('Documento excluído.'); rota();
+  });
+  if (d.doc) tentar(async () => {
+    const w = window.open('', '_blank');
+    try { w.location = ok(await db.storage.from('INTERNO').createSignedUrl(d.doc, 300)).signedUrl; }
+    catch (err) { w.close(); throw err; }
+  });
   if (d.copy) tentar(async () => { await navigator.clipboard.writeText(d.copy); msg('Link copiado.'); });
+  if (d.ics) { const m = (window.__reun || []).find(x => String(x.id) === d.ics); if (m) baixarIcs(m); }
   if (d.ata) tentar(async () => { ok(await db.from('meetings').update({ notes: $('n' + d.ata).value }).eq('id', d.ata).select()); msg('Pauta/ata salva.'); });
   if (d.mv) tentar(async () => {
     const [id, s] = d.mv.split(':');
     ok(await db.from('kanban_tasks').update({ status: s, position: Date.now() }).eq('id', id).select());
     rota();
   });
+  if (d.dab) { dAba = d.dab; rota(); }
   if (d.tg) { b.classList.toggle('eu'); b.setAttribute('aria-pressed', b.classList.contains('eu')); }
   if (d.envia) tentar(enviarDisp);
   if (d.addok) tentar(async () => {
@@ -253,15 +342,24 @@ document.addEventListener('change', e => {
     msg('Salvo.');
   });
 });
+
+function limpar() { eu = null; membros = []; okMembro = null; ciclo = null; proj = PROJ[0]; dAba = 'oficial'; $('vista').innerHTML = ''; }
+async function sair() {
+  const { error } = await db.auth.signOut();
+  if (error) throw error;
+  limpar(); msg('');
+  await iniciar();
+}
 async function iniciar() {
   const { session } = ok(await db.auth.getSession());
-  $('login').hidden = !!session;
-  $('app').hidden = !session;
-  if (!session) return;
+  $('entrada').hidden = !!session; $('app').hidden = true; $('pendente').hidden = true;
+  if (!session) { limpar(); return; }
   const p = ok(await db.from('profiles').select('*').eq('id', session.user.id).maybeSingle());
   if (!p) throw new Error('Perfil não encontrado. A diretoria precisa rodar o supabase_intranet.sql.');
+  eu = { id: session.user.id, nome: p.name || session.user.email, role: p.role, email: session.user.email };
+  if (p.aprovado === false && p.role !== 'admin') { $('pendente').hidden = false; return; }
   membros = ok(await db.from('profiles').select('id,name').order('name'));
-  eu = { id: session.user.id, nome: p.name || session.user.email, role: p.role };
+  $('app').hidden = false;
   $('usuario').textContent = eu.nome;
   $('adminlink').hidden = eu.role !== 'admin';
   rota();
@@ -272,11 +370,6 @@ $('login').addEventListener('submit', () => tentar(async () => {
   $('login').reset(); msg('');
   await iniciar();
 }));
-$('sair').onclick = () => tentar(async () => {
-  const { error } = await db.auth.signOut();
-  if (error) throw error;
-  eu = null; await iniciar();
-});
 tentar(iniciar);
 </script>
 </body>
