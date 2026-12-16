@@ -7,6 +7,7 @@ const TABELAS = {
     ['image_url','Imagem','file','image/*'],['link_url','Link externo','url'],['file_url','Documento','file','.pdf,.ppt,.pptx,.doc,.docx']] },
   events: { nome: 'Eventos', campos: [['title','Título'],['event_date','Data','date'],['location','Local'],['description','Descrição','textarea']] },
   documents: { nome: 'Documentos', campos: [['title','Título'],['description','Descrição','textarea'],['file_url','PDF','file','.pdf']] },
+  profiles: { nome: 'Permissões', campos: [['name','Nome'],['role','Perfil','select',['participante','admin']]] },
   team: { nome: 'Direção', campos: [['name','Nome'],['role','Cargo'],['sort_order','Ordem','number'],['photo_url','Foto','file','image/*']] }
 };
 let tabela = 'projects', editando = null;
@@ -26,7 +27,11 @@ async function tentar(acao) {
 }
 const checar = ({ data, error }) => { if (error) throw error; return data; };
 
-function sessao(s) {
+async function sessao(s) {
+  if (s) {
+    const p = checar(await db.from('profiles').select('role').eq('id', s.user.id).maybeSingle());
+    if (p?.role !== 'admin') { location.replace('./participante.html'); return; }
+  }
   $('login').hidden = !!s;
   $('painel').hidden = $('sair').hidden = !s;
   if (s) abrir(tabela);
@@ -52,7 +57,7 @@ async function listar() {
   const dados = checar(await db.from(atual).select('*').order('id', { ascending: false }));
   if (atual !== tabela) return;
   $('registros').innerHTML = dados.map(r =>
-    `<li>${esc(r.title || r.name)} <button data-editar="${r.id}">Editar</button> <button class="alt" data-excluir="${r.id}">Excluir</button></li>`
+    `<li>${esc(r.title || r.name)}${r.role ? ' (' + esc(r.role) + ')' : ''} <button data-editar="${r.id}">Editar</button> <button class="alt" data-excluir="${r.id}">Excluir</button></li>`
   ).join('') || '<li>Nenhum registro. Use o formulário acima.</li>';
   $('registros').onclick = e => {
     const { editar, excluir } = e.target.dataset;
@@ -93,6 +98,7 @@ $('abas').onclick = e => { if (e.target.dataset.aba) { status(''); abrir(e.targe
 $('editor').addEventListener('submit', () => tentar(async () => {
   const botao = $('editor').querySelector('.btn');
   const atual = tabela, reg = editando, novos = [], antigos = [], linha = {};
+  if (atual === 'profiles' && !reg) throw new Error('Crie usuários em Authentication > Users no Supabase; aqui só se altera o perfil.');
   botao.disabled = true;
   status('Salvando…');
   try {
