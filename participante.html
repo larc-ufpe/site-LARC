@@ -5,44 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portal do Participante | LARC UFPE</title>
 <link rel="icon" href="./logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./tema.css">
+<script src="./tema.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--fundo:#031a3d;--marinho:#052865;--aco:#36677f;--gelo:#a4bdd3;--destaque:#7fb0cc}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--fundo);color:var(--gelo);font:15px/1.5 'IBM Plex Sans',sans-serif;overflow:hidden}
-h1,h2,h3,b{font-family:'Space Grotesk',sans-serif;color:#fff;margin:.2rem 0 .6rem}
+h1,h2,h3,b{font-family:'Space Grotesk',sans-serif;color:var(--titulo);margin:.2rem 0 .6rem}
 a{color:var(--destaque)}
 [hidden]{display:none!important}
 #app{height:100dvh;display:grid;grid-template:56px 1fr/76px 1fr}
 #top{grid-column:1/3;display:flex;align-items:center;gap:.8rem;padding:0 1rem;background:var(--marinho);border-bottom:1px solid var(--aco)}
 #top b{margin:0;white-space:nowrap}
 #busca{flex:1;max-width:26rem;margin:0 auto}
-#rail{background:#02142f;display:flex;flex-direction:column;border-right:1px solid var(--aco)}
+#rail{background:var(--faixa);display:flex;flex-direction:column;border-right:1px solid var(--aco)}
 #rail a{display:grid;justify-items:center;gap:2px;padding:.7rem 0;font-size:11px;text-decoration:none;color:var(--gelo);border-left:3px solid transparent}
-#rail a.on{color:#fff;background:var(--marinho);border-color:var(--destaque)}
+#rail a.on{color:var(--titulo);background:var(--marinho);border-color:var(--destaque)}
 #rail svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
 main{overflow:auto;padding:1.25rem}
 #aviso{position:fixed;bottom:0;left:0;right:0;margin:0;padding:.5rem 1rem;background:var(--marinho);border-top:1px solid var(--aco);z-index:5}
 #aviso:empty{display:none}
-.erro{color:#ffb4a9}.atraso{color:#ffb4a9}
-input,select,textarea,button,.btn{font:inherit;padding:.4rem .6rem;border-radius:4px;border:1px solid var(--aco);background:var(--marinho);color:#fff}
+.erro{color:var(--erro)}.atraso{color:var(--erro)}
+input,select,textarea,button,.btn{font:inherit;padding:.4rem .6rem;border-radius:4px;border:1px solid var(--aco);background:var(--marinho);color:var(--titulo)}
 button,.btn{background:var(--destaque);color:var(--fundo);border-color:var(--destaque);cursor:pointer;text-decoration:none;display:inline-block}
 button.alt{background:transparent;color:var(--destaque)}
 .card{background:var(--marinho);border:1px solid var(--aco);border-radius:6px;padding:.8rem;margin:.5rem 0}
 .barra{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 .duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1.5rem}
 .cols{display:grid;grid-template-columns:repeat(4,minmax(14rem,1fr));gap:.8rem;overflow-x:auto}
-.col{background:#02142f;border-radius:6px;padding:.6rem}
+.col{background:var(--faixa);border-radius:6px;padding:.6rem}
 .tag{font-size:12px;border:1px solid var(--destaque);border-radius:9px;padding:0 .5rem}
 .passada{opacity:.6}
 table{width:100%;border-collapse:collapse}td,th{padding:.4rem;border-bottom:1px solid var(--aco);text-align:left}
-.prog{height:8px;background:#02142f;border-radius:4px;min-width:80px}.prog i{display:block;height:100%;background:var(--destaque);border-radius:4px}
-.heat{max-width:36rem}.heat td{padding:2px}
-.heat button{width:100%;height:2.6rem;background:rgba(127,176,204,var(--a));color:#fff;border:2px solid transparent}
-.heat button.eu{border-color:#fff}
+.prog{height:8px;background:var(--faixa);border-radius:4px;min-width:80px}.prog i{display:block;height:100%;background:var(--destaque);border-radius:4px}
 #login{max-width:22rem;margin:15vh auto;display:grid;gap:.8rem;padding:1.5rem}
-:focus-visible{outline:2px solid #fff;outline-offset:2px}
+:focus-visible{outline:2px solid var(--titulo);outline-offset:2px}
 @media(max-width:700px){#app{grid-template:56px 1fr 64px/1fr}#top{grid-column:1}#rail{grid-row:3;flex-direction:row;border-top:1px solid var(--aco);border-right:0}#rail a{flex:1;border-left:0;border-top:3px solid transparent}#rail a.on{border-color:var(--destaque)}.nome{display:none}#aviso{bottom:64px}}
 </style>
 </head>
@@ -60,7 +58,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:.4rem;border-bottom:1px 
 <img src="./logo.svg" alt="" width="32" height="32"><b>LARC UFPE</b>
 <input id="busca" type="search" placeholder="Buscar nesta página" aria-label="Buscar">
 <a id="meet" class="btn" target="_blank" rel="noopener">Google Meet</a>
-<span id="usuario" class="nome"></span>
+<button id="tema" class="alt" type="button">Modo claro</button><span id="usuario" class="nome"></span>
 <a id="adminlink" href="./admin.html" hidden>Admin</a>
 <button id="sair" class="alt">Sair</button>
 </header>
@@ -69,6 +67,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:.4rem;border-bottom:1px 
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="./config.js"></script>
+<script src="./disp.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const VIEWS = { visao: 'Visão geral', reunioes: 'Reuniões', projetos: 'Projetos', disp: 'Disponibilidade', okrs: 'OKRs' };
@@ -78,7 +77,6 @@ const AREAS = ['Geral', 'SCARA PRR / Digital Twin', 'Seguidor de Linha', 'Braço
 const PROJ = AREAS.slice(1, 5);
 const COLS = [['a_fazer', 'A Fazer'], ['em_andamento', 'Em Andamento'], ['em_revisao', 'Em Revisão'], ['concluido', 'Concluído']];
 const TAGS = ['Alta', 'Média', 'Baixa', 'Robótica', 'Controle', 'Automação'];
-const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], TURNOS = ['Manhã', 'Tarde', 'Noite'];
 const ST = ['No prazo', 'Em atenção', 'Concluído'];
 let eu = null, membros = [], proj = PROJ[0], ciclo = null;
 
@@ -133,25 +131,62 @@ async function rProj() {
 }
 
 async function rDisp() {
-  const d = ok(await db.from('member_availability').select('*').eq('available', true));
-  const c = {}, meu = {};
-  d.forEach(r => { const k = r.day_of_week + '|' + r.time_slot; (c[k] = c[k] || []).push(r.member_name); if (r.user_id === eu.id) meu[k] = 1; });
-  const mx = Math.max(1, ...Object.values(c).map(a => a.length));
-  $('vista').innerHTML = `<h2>Disponibilidade semanal</h2><p>Clique para marcar ou desmarcar seus horários livres. O número é a quantidade de membros livres e o contorno branco é você. Passe o mouse para ver os nomes.</p>
-  <table class="heat"><tr><th></th>${TURNOS.map(t => `<th>${t}</th>`).join('')}</tr>${DIAS.map(di => `<tr><th>${di}</th>${TURNOS.map(t => { const k = di + '|' + t, n = (c[k] || []).length;
-  return `<td><button class="${meu[k] ? 'eu' : ''}" style="--a:${(n / mx * .9).toFixed(2)}" data-cel="${k}" title="${esc((c[k] || []).join(', '))}" aria-pressed="${!!meu[k]}">${n}</button></td>`; }).join('')}</tr>`).join('')}</table>`;
+  const [of, mine] = (await Promise.all([
+    db.from('availability_official').select('*').order('member_name'),
+    db.from('availability_submissions').select('*').eq('user_id', eu.id).order('created_at', { ascending: false }).limit(1)])).map(ok);
+  const ult = mine[0], meuOf = of.find(o => o.user_id === eu.id);
+  const base = ult?.grid || meuOf?.grid || {};
+  $('vista').innerHTML = `<h2>Planilha oficial de disponibilidade</h2>${painelDisp(of)}${consultaDisp()}
+  <h2>Meus horários</h2>
+  <p>${ult ? `Última solicitação: <strong>${esc(ult.status)}</strong> em ${fmt(ult.created_at)}.${ult.note ? ' Observação: ' + esc(ult.note) : ''}` : 'Você ainda não enviou seus horários.'}
+  Marque os horários em que está livre e envie: eles entram na planilha oficial depois da aprovação da diretoria.</p>
+  <div class="barra">${sel('team', EQUIPES, ult?.team || meuOf?.team)}<button data-envia="1">Enviar para análise</button></div>
+  <div style="overflow-x:auto"><table class="tg"><tr><th></th>${SLOTS.map(s => `<th>${s}</th>`).join('')}</tr>${DIAS.map(di => `<tr><th>${di}</th>${SLOTS.map(s => {
+    const k = di + '|' + s;
+    return `<td><button class="${base[k] ? 'eu' : ''}" data-tg="${k}" aria-pressed="${!!base[k]}" aria-label="${di} ${s}"></button></td>`;
+  }).join('')}</tr>`).join('')}</table></div>`;
+}
+async function enviarDisp() {
+  const grid = {};
+  document.querySelectorAll('[data-tg].eu').forEach(b => { grid[b.dataset.tg] = true; });
+  const o = { member_name: eu.nome, team: document.querySelector('#vista [name=team]').value, grid };
+  const pend = ok(await db.from('availability_submissions').select('id').eq('user_id', eu.id).eq('status', 'pendente'));
+  if (pend.length) ok(await db.from('availability_submissions').update({ ...o, created_at: new Date().toISOString() }).eq('id', pend[0].id).select());
+  else ok(await db.from('availability_submissions').insert(o).select());
+  msg('Enviado para análise da diretoria.');
+  rota();
 }
 
+let okMembro = null;
+function calcOkr() {
+  document.querySelectorAll('[data-sem]').forEach(s => {
+    let D = 0, G = 0;
+    s.querySelectorAll('tr[data-r]').forEach(r => {
+      const d = +r.querySelector('[data-okc$=":done"]').value || 0, g = +r.querySelector('[data-okc$=":goal"]').value || 0;
+      D += d; G += g;
+      r.querySelector('.p').textContent = (g ? Math.round(d / g * 100) : 0) + '%';
+    });
+    s.querySelector('.ps').textContent = (G ? Math.round(D / G * 100) : 0) + '%';
+  });
+}
 async function rOkrs() {
-  const d = ok(await db.from('okrs').select('*').order('objective').order('id'));
-  const cs = [...new Set(d.map(o => o.cycle))].sort().reverse();
-  ciclo = cs.includes(ciclo) ? ciclo : cs[0] || null;
-  const l = d.filter(o => o.cycle === ciclo);
-  $('vista').innerHTML = `<div class="barra"><h2>OKRs</h2><select id="ciclo" aria-label="Ciclo">${cs.map(c => `<option ${c === ciclo ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-  <form class="card barra" data-t="okrs">${inp('cycle', 'Ciclo (ex.: 2027.1)', 'text', 1)}${inp('objective', 'Objetivo', 'text', 1)}${inp('key_result', 'Resultado-chave', 'text', 1)}${inp('owner', 'Responsável')}${inp('target_value', 'Meta', 'number', 1)}${inp('current_value', 'Atual', 'number')}${inp('unit', 'Unidade')}${sel('status', ST)}<button>Adicionar</button></form>
-  <table><tr><th>Objetivo</th><th>Resultado-chave</th><th>Resp.</th><th>Atual / Meta</th><th>Progresso</th><th>Status</th><th></th></tr>${l.map(o => { const p = o.target_value > 0 ? Math.min(100, Math.round(o.current_value / o.target_value * 100)) : 0;
-  return `<tr class="item"><td>${esc(o.objective)}</td><td>${esc(o.key_result)}</td><td>${esc(o.owner)}</td><td><input type="number" step="any" value="${esc(o.current_value)}" data-okr="${o.id}" style="width:5.5rem" aria-label="Valor atual"> / ${esc(o.target_value)} ${esc(o.unit)}</td><td><div class="prog"><i style="width:${p}%"></i></div>${p}%</td><td><select data-st="${o.id}" aria-label="Status">${ST.map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td><td>${del('okrs', o.id)}</td></tr>`; }).join('') || '<tr><td colspan="7">Nenhum OKR neste ciclo.</td></tr>'}</table>`;
-  $('ciclo').onchange = e => { ciclo = e.target.value; rota(); };
+  ciclo = ciclo || hoje().slice(0, 7);
+  const d = ok(await db.from('okr_atividades').select('*').eq('cycle', ciclo).order('activity_date', { nullsFirst: false }).order('id'));
+  const nomes = [...new Set([...membros.map(m => m.name), ...d.map(o => o.member_name)])].filter(Boolean).sort();
+  okMembro = nomes.includes(okMembro) ? okMembro : (nomes.includes(eu.nome) ? eu.nome : nomes[0]);
+  const pct = l => { const g = l.reduce((s, o) => s + Number(o.goal || 0), 0); return g ? Math.round(l.reduce((s, o) => s + Number(o.done || 0), 0) / g * 100) : 0; };
+  const resumo = nomes.filter(n => d.some(o => o.member_name === n)).map(n => {
+    const m = d.filter(o => o.member_name === n);
+    return `<tr class="item"><td>${esc(n)}</td>${[1, 2, 3, 4].map(w => `<td>${pct(m.filter(o => o.week === w))}%</td>`).join('')}<td>${pct(m)}%</td></tr>`;
+  }).join('');
+  const meus = d.filter(o => o.member_name === okMembro);
+  $('vista').innerHTML = `<div class="barra"><h2>OKRs semanais</h2><input type="month" id="ciclo" value="${esc(ciclo)}" aria-label="Mês"><select id="okm" aria-label="Membro">${nomes.map(n => `<option ${n === okMembro ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+  <h3>Resumo do mês</h3><table><tr><th>Membro</th><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 3</th><th>Sem. 4</th><th>Mês</th></tr>${resumo || '<tr><td colspan="6">Nenhuma atividade neste mês.</td></tr>'}</table>
+  <h3>${esc(okMembro)}</h3>${[1, 2, 3, 4].map(w => `<section data-sem="${w}"><div class="barra"><h3>Semana ${w}: <span class="ps">0%</span></h3><button class="alt" data-addok="${w}">+ Atividade</button></div>
+  <table><tr><th>Data</th><th>Atividade</th><th>Concluído</th><th>Objetivo</th><th>%</th><th></th></tr>${meus.filter(o => o.week === w).map(o => `<tr class="item" data-r><td><input type="date" value="${esc(o.activity_date)}" data-okc="${o.id}:activity_date" aria-label="Data"></td><td><input value="${esc(o.activity)}" data-okc="${o.id}:activity" aria-label="Atividade" style="width:100%"></td><td><input type="number" step="any" value="${esc(o.done)}" data-okc="${o.id}:done" style="width:5rem" aria-label="Concluído"></td><td><input type="number" step="any" value="${esc(o.goal)}" data-okc="${o.id}:goal" style="width:5rem" aria-label="Objetivo"></td><td class="p">0%</td><td>${del('okr_atividades', o.id)}</td></tr>`).join('')}</table></section>`).join('')}`;
+  $('ciclo').onchange = e => { ciclo = e.target.value || ciclo; rota(); };
+  $('okm').onchange = e => { okMembro = e.target.value; rota(); };
+  calcOkr();
 }
 
 const R = { visao: rVisao, reunioes: rReun, projetos: rProj, disp: rDisp, okrs: rOkrs };
@@ -200,23 +235,24 @@ document.addEventListener('click', e => {
     ok(await db.from('kanban_tasks').update({ status: s, position: Date.now() }).eq('id', id).select());
     rota();
   });
-  if (d.cel) tentar(async () => {
-    const [di, t] = d.cel.split('|');
-    ok(await db.from('member_availability').upsert({ user_id: eu.id, member_name: eu.nome, day_of_week: di, time_slot: t,
-      available: !b.classList.contains('eu'), updated_at: new Date().toISOString() }, { onConflict: 'user_id,day_of_week,time_slot' }).select());
+  if (d.tg) { b.classList.toggle('eu'); b.setAttribute('aria-pressed', b.classList.contains('eu')); }
+  if (d.envia) tentar(enviarDisp);
+  if (d.addok) tentar(async () => {
+    ok(await db.from('okr_atividades').insert({ cycle: ciclo, member_name: okMembro, week: Number(d.addok), activity_date: hoje(), done: 0, goal: 1 }).select());
     rota();
   });
 });
 document.addEventListener('change', e => {
-  const t = e.target, d = t.dataset;
-  if (!d.okr && !d.st) return;
+  const t = e.target, c = t.dataset.okc;
+  if (!c) return;
+  const [id, campo] = c.split(':'), num = campo === 'done' || campo === 'goal';
+  calcOkr();
   tentar(async () => {
-    const o = d.okr ? { current_value: Number(t.value) } : { status: t.value };
-    ok(await db.from('okrs').update(o).eq('id', d.okr || d.st).select());
-    rota();
+    const v = t.value.trim();
+    ok(await db.from('okr_atividades').update({ [campo]: num ? Number(v || 0) : v || null }).eq('id', id).select());
+    msg('Salvo.');
   });
 });
-
 async function iniciar() {
   const { session } = ok(await db.auth.getSession());
   $('login').hidden = !!session;

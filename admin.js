@@ -8,6 +8,7 @@ const TABELAS = {
   events: { nome: 'Eventos', campos: [['title','Título'],['event_date','Data','date'],['location','Local'],['description','Descrição','textarea']] },
   documents: { nome: 'Documentos', campos: [['title','Título'],['description','Descrição','textarea'],['file_url','PDF','file','.pdf']] },
   profiles: { nome: 'Permissões', campos: [['name','Nome'],['role','Perfil','select',['participante','admin']]] },
+  disp: { nome: 'Disponibilidade', campos: [], custom: true },
   team: { nome: 'Direção', campos: [['name','Nome'],['role','Cargo'],['sort_order','Ordem','number'],['photo_url','Foto','file','image/*']] }
 };
 let tabela = 'projects', editando = null;
@@ -90,6 +91,9 @@ function abrir(nova) {
   $('abas').innerHTML = Object.entries(TABELAS).map(([k, t]) =>
     `<button data-aba="${k}" aria-pressed="${k === tabela}">${t.nome}</button>`).join('');
   $('registros').innerHTML = '';
+  $('custom').innerHTML = '';
+  $('editor').hidden = !!TABELAS[nova].custom;
+  if (TABELAS[nova].custom) { $('editor').innerHTML = ''; tentar(renderDisp); return; }
   formulario();
   tentar(listar);
 }
@@ -139,3 +143,57 @@ $('sair').onclick = () => tentar(async () => {
   status('Você saiu.');
 });
 tentar(async () => sessao(checar(await db.auth.getSession()).session));
+
+// ---- Disponibilidade (planilha oficial editável + aprovação) ----
+let disp = [];
+const resumoGrid = g => DIAS.map(d => `${d.slice(0, 3)}: ${SLOTS.filter(s => g?.[d + '|' + s]).join(', ') || '—'}`).join(' · ');
+async function renderDisp() {
+  const [of, subs] = (await Promise.all([
+    db.from('availability_official').select('*').order('member_name'),
+    db.from('availability_submissions').select('*').eq('status', 'pendente').order('created_at')])).map(checar);
+  disp = of;
+  const eq = v => EQUIPES.map(t => `<option ${t === v ? 'selected' : ''}>${t}</option>`).join('');
+  $('custom').innerHTML = `<h2>Solicitações pendentes (${subs.length})</h2>` +
+    (subs.map(s => `<div class="card"><strong>${esc(s.member_name)}</strong> (${esc(s.team)}) <small>${new Date(s.created_at).toLocaleString('pt-BR')}</small><p>${esc(resumoGrid(s.grid))}</p><button data-ap="${s.id}">Aprovar</button> <button class="alt" data-rj="${s.id}">Rejeitar</button></div>`).join('') || '<p>Nenhuma solicitação pendente.</p>') +
+    `<h2>Planilha oficial</h2>${painelDisp(of)}${consultaDisp()}
+    <h3>Base de dados (editável)</h3>
+    <form id="novo" class="barra"><input name="n" placeholder="Nome do membro" required aria-label="Nome"><select name="t" aria-label="Equipe">${eq()}</select><button>Adicionar membro</button></form>
+    <div style="overflow-x:auto"><table>${of.map(o => `<tr><th colspan="${SLOTS.length + 1}"><input value="${esc(o.member_name)}" data-nm="${o.id}" aria-label="Nome"> <select data-tm="${o.id}" aria-label="Equipe">${eq(o.team)}</select> <button class="alt" data-dm="${o.id}">Excluir</button></th></tr>
+    <tr><th>Dia</th>${SLOTS.map(s => `<th>${s}</th>`).join('')}</tr>${DIAS.map(d => `<tr><td>${d}</td>${SLOTS.map(s => `<td><input type="checkbox" data-g="${o.id}|${d}|${s}" ${o.grid?.[d + '|' + s] ? 'checked' : ''} aria-label="${esc(o.member_name)} ${d} ${s}"></td>`).join('')}</tr>`).join('')}`).join('')}</table></div>`;
+}
+async function salvarDisp(q) {
+  if (!checar(await q.select()).length) throw new Error('Nada foi salvo. Verifique as políticas RLS.');
+  const y = scrollY;
+  await renderDisp();
+  scrollTo(0, y);
+  status('Salvo.');
+}
+async function aprovar(id) {
+  const s = checar(await db.from('availability_submissions').select('*').eq('id', id).single());
+  const ex = disp.find(o => o.user_id === s.user_id || o.member_name.toLowerCase() === s.member_name.toLowerCase());
+  const reg = { user_id: s.user_id, member_name: s.member_name, team: s.team, grid: s.grid, updated_at: new Date().toISOString() };
+  const q = ex ? db.from('availability_official').update(reg).eq('id', ex.id) : db.from('availability_official').insert(reg);
+  if (!checar(await q.select()).length) throw new Error('Nada foi salvo na planilha oficial.');
+  await salvarDisp(db.from('availability_submissions').update({ status: 'aprovada', reviewed_at: new Date().toISOString() }).eq('id', id));
+}
+$('custom').addEventListener('click', e => {
+  const d = e.target.dataset;
+  if (d.ap) tentar(() => aprovar(d.ap));
+  if (d.rj) { const note = prompt('Motivo da rejeição (opcional):'); tentar(() => salvarDisp(db.from('availability_submissions').update({ status: 'rejeitada', note: note || null, reviewed_at: new Date().toISOString() }).eq('id', d.rj))); }
+  if (d.dm && confirm('Excluir este membro da planilha oficial?')) tentar(() => salvarDisp(db.from('availability_official').delete().eq('id', d.dm)));
+});
+$('custom').addEventListener('change', e => {
+  const t = e.target, d = t.dataset, agora = new Date().toISOString();
+  if (d.g) tentar(() => {
+    const [id, dia, sl] = d.g.split('|'), o = disp.find(x => String(x.id) === id);
+    return salvarDisp(db.from('availability_official').update({ grid: { ...o.grid, [dia + '|' + sl]: t.checked }, updated_at: agora }).eq('id', id));
+  });
+  if (d.nm) tentar(() => salvarDisp(db.from('availability_official').update({ member_name: t.value.trim(), updated_at: agora }).eq('id', d.nm)));
+  if (d.tm) tentar(() => salvarDisp(db.from('availability_official').update({ team: t.value, updated_at: agora }).eq('id', d.tm)));
+});
+$('custom').addEventListener('submit', e => {
+  if (e.target.id !== 'novo') return;
+  e.preventDefault();
+  const f = e.target.elements;
+  tentar(() => salvarDisp(db.from('availability_official').insert({ member_name: f.n.value.trim(), team: f.t.value, grid: {} })));
+});
