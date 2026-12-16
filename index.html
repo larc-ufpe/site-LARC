@@ -1,305 +1,63 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LARC UFPE | Robótica e Controle</title>
-<meta name="description" content="Liga Acadêmica de Robótica e Controle: estudo, pesquisa e prática em robótica, sistemas de controle e automação.">
 <link rel="icon" href="./logo.svg" type="image/svg+xml">
-
-<!-- Fontes e Tailwind (CDN). Para produção, compile o Tailwind com a CLI. -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-  // Paleta do logotipo: azul marinho #052865, azul-aço #36677f e azul-gelo #a4bdd3
-  tailwind.config = {
-    theme: { extend: {
-      colors: { ink:'#031a3d', navy:'#052865', steel:'#a4bdd3', accent:'#7fb0cc', chip:'#36677f' },
-      fontFamily: { display:['"Space Grotesk"','sans-serif'], sans:['"IBM Plex Sans"','sans-serif'] }
-    }}
-  }
-</script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./tema.css">
 <link rel="stylesheet" href="./style.css">
 <script src="./tema.js"></script>
-<style>
-  .grid-bg { background-image: linear-gradient(rgba(164,189,211,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(164,189,211,.08) 1px,transparent 1px); background-size: 32px 32px; }
-  :focus-visible { outline: 2px solid #7fb0cc; outline-offset: 3px; }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-</style>
 </head>
-
-<body class="bg-ink text-slate-200 font-sans antialiased">
-
-<!-- Logotipo oficial da LARC (extraído de LARC.pdf): reutilizado com <use href="#logo"> -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="logo" viewBox="0 0 100 100">
-    <rect width="100" height="100" rx="12" fill="#fff"/>
-    <g transform="translate(-4.910 5.426) scale(0.5742)">
-      <path fill-rule="evenodd" fill="rgb(0%, 16.86%, 36.08%)" fill-opacity="1" d="M 117.46 107.93 C 115.39 107.93 113.7 106.24 113.7 104.16 C 113.7 102.08 115.39 100.39 117.46 100.39 C 119.55 100.39 121.23 102.08 121.23 104.16 C 121.23 106.24 119.55 107.93 117.46 107.93 " />
-      <path fill-rule="evenodd" fill="rgb(0%, 16.86%, 36.08%)" fill-opacity="1" d="M 117.46 114.2 C 111.92 114.2 107.43 109.71 107.43 104.16 C 107.43 98.61 111.92 94.12 117.46 94.12 C 123.01 94.12 127.51 98.61 127.51 104.16 C 127.51 105.77 127.13 107.28 126.46 108.62 L 135.28 117.44 L 135.28 133.99 L 144.54 133.99 C 148.68 133.99 152.07 130.6 152.07 126.46 L 152.07 68.37 L 122.14 68.37 L 86.36 104.16 L 86.36 133.99 L 129 133.99 L 129 120.04 L 122.05 113.09 C 120.68 113.8 119.12 114.2 117.46 114.2 " />
-      <path fill-rule="evenodd" fill="rgb(25.1%, 40%, 48.63%)" fill-opacity="1" d="M 111 21.03 L 144.54 21.03 C 148.68 21.03 152.07 24.42 152.07 28.56 L 152.07 37.76 L 141.16 37.76 C 139.84 33.75 136.07 30.86 131.62 30.86 C 126.07 30.86 121.57 35.36 121.57 40.9 C 121.57 46.45 126.07 50.94 131.62 50.94 C 136.07 50.94 139.84 48.05 141.16 44.04 L 152.07 44.04 L 152.07 62.1 L 118.52 62.1 L 80.09 100.53 L 80.09 133.99 L 46.64 133.99 C 42.49 133.99 39.11 130.6 39.11 126.46 L 39.11 117.16 L 50.01 117.16 C 51.33 121.18 55.11 124.07 59.55 124.07 C 65.1 124.07 69.59 119.57 69.59 114.03 C 69.59 108.48 65.1 103.99 59.55 103.99 C 55.1 103.99 51.33 106.88 50.01 110.89 L 39.11 110.89 L 39.11 92.94 L 72.55 92.94 L 110.85 54.64 L 111 54.64 Z M 111 21.03 " />
-      <path fill-rule="evenodd" fill="rgb(0%, 16.86%, 36.08%)" fill-opacity="1" d="M 73.62 47.11 C 75.7 47.11 77.39 48.8 77.39 50.88 C 77.39 52.96 75.7 54.64 73.62 54.64 C 71.54 54.64 69.86 52.96 69.86 50.88 C 69.86 48.8 71.54 47.11 73.62 47.11 " />
-      <path fill-rule="evenodd" fill="rgb(25.1%, 40%, 48.63%)" fill-opacity="1" d="M 131.62 44.66 C 133.7 44.66 135.38 42.98 135.38 40.9 C 135.38 38.82 133.7 37.14 131.62 37.14 C 129.54 37.14 127.85 38.82 127.85 40.9 C 127.85 42.98 129.54 44.66 131.62 44.66 " />
-      <path fill-rule="evenodd" fill="rgb(25.1%, 40%, 48.63%)" fill-opacity="1" d="M 59.55 117.79 C 57.47 117.79 55.79 116.11 55.79 114.03 C 55.79 111.95 57.47 110.26 59.55 110.26 C 61.63 110.26 63.32 111.95 63.32 114.03 C 63.32 116.11 61.63 117.79 59.55 117.79 " />
-      <path fill-rule="evenodd" fill="rgb(0%, 16.86%, 36.08%)" fill-opacity="1" d="M 46.64 21.03 L 55.81 21.03 L 55.81 37.6 L 64.62 46.41 C 63.96 47.76 63.58 49.27 63.58 50.88 C 63.58 56.42 68.07 60.92 73.62 60.92 C 79.17 60.92 83.66 56.42 83.66 50.88 C 83.66 45.33 79.17 40.84 73.62 40.84 C 71.97 40.84 70.41 41.24 69.03 41.95 L 62.09 35 L 62.09 21.03 L 104.72 21.03 L 104.72 50.9 L 68.96 86.66 L 39.11 86.66 L 39.11 28.56 C 39.11 24.42 42.49 21.03 46.64 21.03 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 58.98 1 C 61.3 1 63.21 2.9 63.21 5.23 L 63.21 16.5 L 54.75 16.5 L 54.75 5.23 C 54.75 2.9 56.65 1 58.98 1 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 83.38 1 C 85.71 1 87.61 2.9 87.61 5.23 L 87.61 16.5 L 79.16 16.5 L 79.16 5.23 C 79.16 2.9 81.06 1 83.38 1 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 107.79 1 C 110.11 1 112.02 2.9 112.02 5.23 L 112.02 16.5 L 103.56 16.5 L 103.56 5.23 C 103.56 2.9 105.46 1 107.79 1 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 132.19 1 C 134.52 1 136.42 2.9 136.42 5.23 L 136.42 16.5 L 127.96 16.5 L 127.96 5.23 C 127.96 2.9 129.87 1 132.19 1 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 19.07 114.12 C 19.07 111.79 20.97 109.89 23.3 109.89 L 34.57 109.89 L 34.57 118.34 L 23.3 118.34 C 20.97 118.34 19.07 116.44 19.07 114.12 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 19.07 89.71 C 19.07 87.38 20.97 85.48 23.3 85.48 L 34.57 85.48 L 34.57 93.94 L 23.3 93.94 C 20.97 93.94 19.07 92.04 19.07 89.71 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 19.07 65.3 C 19.07 62.98 20.97 61.08 23.3 61.08 L 34.57 61.08 L 34.57 69.54 L 23.3 69.54 C 20.97 69.54 19.07 67.63 19.07 65.3 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 19.07 40.9 L 19.07 40.9 C 19.07 38.57 20.97 36.67 23.3 36.67 L 34.57 36.67 L 34.57 45.13 L 23.3 45.13 C 20.97 45.13 19.07 43.23 19.07 40.9 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 172.1 40.9 C 172.1 43.23 170.2 45.13 167.87 45.13 L 156.59 45.13 L 156.59 36.67 L 167.87 36.67 C 170.2 36.67 172.1 38.57 172.1 40.9 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 172.1 65.3 C 172.1 67.63 170.2 69.54 167.87 69.54 L 156.59 69.54 L 156.59 61.08 L 167.87 61.08 C 170.2 61.08 172.1 62.98 172.1 65.3 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 172.1 89.71 C 172.1 92.04 170.2 93.94 167.87 93.94 L 156.59 93.94 L 156.59 85.48 L 167.87 85.48 C 170.2 85.48 172.1 87.38 172.1 89.71 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 172.1 114.11 L 172.1 114.12 C 172.1 116.44 170.2 118.34 167.87 118.34 L 156.59 118.34 L 156.59 109.89 L 167.87 109.89 C 170.2 109.89 172.1 111.79 172.1 114.11 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 132.2 154.02 L 132.19 154.02 C 129.87 154.02 127.96 152.12 127.96 149.79 L 127.96 138.52 L 136.42 138.52 L 136.42 149.79 C 136.42 152.12 134.52 154.02 132.2 154.02 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 107.79 154.02 C 105.46 154.02 103.56 152.12 103.56 149.79 L 103.56 138.52 L 112.02 138.52 L 112.02 149.79 C 112.02 152.12 110.11 154.02 107.79 154.02 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 83.38 154.02 C 81.06 154.02 79.16 152.12 79.16 149.79 L 79.16 138.52 L 87.61 138.52 L 87.61 149.79 C 87.61 152.12 85.71 154.02 83.38 154.02 " />
-      <path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 58.98 154.02 L 58.98 154.02 C 56.65 154.02 54.75 152.12 54.75 149.79 L 54.75 138.52 L 63.21 138.52 L 63.21 149.79 C 63.21 152.12 61.3 154.02 58.98 154.02 " />
-    </g>
-  </symbol>
-</svg>
-
-<!-- ============ NAVBAR FIXA ============ -->
-<!-- Os links usam "#/nome": o app.js mostra a seção correspondente (sem recarregar a página) -->
-<header class="fixed top-0 inset-x-0 z-50 bg-ink/90 backdrop-blur border-b border-steel/20">
-  <nav class="max-w-6xl mx-auto flex items-center justify-between px-5 h-16" aria-label="Principal">
-    <a href="./index.html#/" class="flex items-center gap-2 font-display font-bold text-lg text-white">
-      <svg width="38" height="38" aria-hidden="true"><use href="#logo"/></svg>
-      LARC UFPE
-    </a>
-    <ul class="hidden md:flex items-center gap-6 text-sm">
-      <li><a data-nav="projetos" class="text-steel hover:text-white" href="#/projetos">Atividades e Projetos</a></li>
-      <li><a data-nav="selecao" class="text-steel hover:text-white" href="#/selecao">Processo Seletivo</a></li>
-      <li><a data-nav="documentos" class="text-steel hover:text-white" href="#/documentos">Documentos</a></li>
-      <li><a data-nav="eventos" class="text-steel hover:text-white" href="#/eventos">Eventos</a></li>
-      <li><a class="text-accent hover:text-white" href="./participante.html">Área do membro</a></li>
-      <li><a class="text-steel hover:text-white" href="./admin.html">Administração</a></li>
-    </ul>
-    <div class="flex items-center gap-2">
-      <button id="tema" type="button" class="text-xs border border-steel/30 rounded px-2.5 py-1 text-steel hover:text-white">Modo claro</button>
-      <button id="burger" class="md:hidden p-2" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu-mobile">
-        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-      </button>
-    </div>
-  </nav>
-  <ul id="menu-mobile" class="hidden flex-col px-5 pb-4 gap-3 text-sm border-t border-steel/20 pt-3">
-    <li><a data-nav="projetos" class="text-steel" href="#/projetos">Atividades e Projetos</a></li>
-    <li><a data-nav="selecao" class="text-steel" href="#/selecao">Processo Seletivo</a></li>
-    <li><a data-nav="documentos" class="text-steel" href="#/documentos">Documentos</a></li>
-    <li><a data-nav="eventos" class="text-steel" href="#/eventos">Eventos</a></li>
-    <li><a class="text-accent" href="./participante.html">Área do membro</a></li>
-    <li><a class="text-steel" href="./admin.html">Administração</a></li>
-  </ul>
-</header>
-
+<body>
+<!-- Logotipo oficial da LARC (extraído de LARC.pdf) -->
+<svg width="0" height="0" style="position:absolute"><symbol id="logo" viewBox="0 0 100 100"><rect width="100" height="100" rx="12" fill="#fff"/><g transform="translate(-4.910 5.426) scale(0.5742)"><path fill-rule="evenodd" fill="rgb(0%, 16.86%, 36.08%)" fill-opacity="1" d="M 117.46 107.93 C 115.39 107.93 113.7 106.24 113.7 104.16 C 113.7 102.08 115.39 100.39 117.46 100.39 C 119.55 100.39 121.23 102.08 121.23 104.16 C 121.23 106.24 119.55 107.93 117.46 107.93 " /><path fill-rule="evenodd" fill="rgb(0%, 16.86%, 36.08%)" fill-opacity="1" d="M 117.46 114.2 C 111.92 114.2 107.43 109.71 107.43 104.16 C 107.43 98.61 111.92 94.12 117.46 94.12 C 123.01 94.12 127.51 98.61 127.51 104.16 C 127.51 105.77 127.13 107.28 126.46 108.62 L 135.28 117.44 L 135.28 133.99 L 144.54 133.99 C 148.68 133.99 152.07 130.6 152.07 126.46 L 152.07 68.37 L 122.14 68.37 L 86.36 104.16 L 86.36 133.99 L 129 133.99 L 129 120.04 L 122.05 113.09 C 120.68 113.8 119.12 114.2 117.46 114.2 " /><path fill-rule="evenodd" fill="rgb(25.1%, 40%, 48.63%)" fill-opacity="1" d="M 111 21.03 L 144.54 21.03 C 148.68 21.03 152.07 24.42 152.07 28.56 L 152.07 37.76 L 141.16 37.76 C 139.84 33.75 136.07 30.86 131.62 30.86 C 126.07 30.86 121.57 35.36 121.57 40.9 C 121.57 46.45 126.07 50.94 131.62 50.94 C 136.07 50.94 139.84 48.05 141.16 44.04 L 152.07 44.04 L 152.07 62.1 L 118.52 62.1 L 80.09 100.53 L 80.09 133.99 L 46.64 133.99 C 42.49 133.99 39.11 130.6 39.11 126.46 L 39.11 117.16 L 50.01 117.16 C 51.33 121.18 55.11 124.07 59.55 124.07 C 65.1 124.07 69.59 119.57 69.59 114.03 C 69.59 108.48 65.1 103.99 59.55 103.99 C 55.1 103.99 51.33 106.88 50.01 110.89 L 39.11 110.89 L 39.11 92.94 L 72.55 92.94 L 110.85 54.64 L 111 54.64 Z M 111 21.03 " /><path fill-rule="evenodd" fill="rgb(0%, 16.86%, 36.08%)" fill-opacity="1" d="M 73.62 47.11 C 75.7 47.11 77.39 48.8 77.39 50.88 C 77.39 52.96 75.7 54.64 73.62 54.64 C 71.54 54.64 69.86 52.96 69.86 50.88 C 69.86 48.8 71.54 47.11 73.62 47.11 " /><path fill-rule="evenodd" fill="rgb(25.1%, 40%, 48.63%)" fill-opacity="1" d="M 131.62 44.66 C 133.7 44.66 135.38 42.98 135.38 40.9 C 135.38 38.82 133.7 37.14 131.62 37.14 C 129.54 37.14 127.85 38.82 127.85 40.9 C 127.85 42.98 129.54 44.66 131.62 44.66 " /><path fill-rule="evenodd" fill="rgb(25.1%, 40%, 48.63%)" fill-opacity="1" d="M 59.55 117.79 C 57.47 117.79 55.79 116.11 55.79 114.03 C 55.79 111.95 57.47 110.26 59.55 110.26 C 61.63 110.26 63.32 111.95 63.32 114.03 C 63.32 116.11 61.63 117.79 59.55 117.79 " /><path fill-rule="evenodd" fill="rgb(0%, 16.86%, 36.08%)" fill-opacity="1" d="M 46.64 21.03 L 55.81 21.03 L 55.81 37.6 L 64.62 46.41 C 63.96 47.76 63.58 49.27 63.58 50.88 C 63.58 56.42 68.07 60.92 73.62 60.92 C 79.17 60.92 83.66 56.42 83.66 50.88 C 83.66 45.33 79.17 40.84 73.62 40.84 C 71.97 40.84 70.41 41.24 69.03 41.95 L 62.09 35 L 62.09 21.03 L 104.72 21.03 L 104.72 50.9 L 68.96 86.66 L 39.11 86.66 L 39.11 28.56 C 39.11 24.42 42.49 21.03 46.64 21.03 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 58.98 1 C 61.3 1 63.21 2.9 63.21 5.23 L 63.21 16.5 L 54.75 16.5 L 54.75 5.23 C 54.75 2.9 56.65 1 58.98 1 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 83.38 1 C 85.71 1 87.61 2.9 87.61 5.23 L 87.61 16.5 L 79.16 16.5 L 79.16 5.23 C 79.16 2.9 81.06 1 83.38 1 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 107.79 1 C 110.11 1 112.02 2.9 112.02 5.23 L 112.02 16.5 L 103.56 16.5 L 103.56 5.23 C 103.56 2.9 105.46 1 107.79 1 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 132.19 1 C 134.52 1 136.42 2.9 136.42 5.23 L 136.42 16.5 L 127.96 16.5 L 127.96 5.23 C 127.96 2.9 129.87 1 132.19 1 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 19.07 114.12 C 19.07 111.79 20.97 109.89 23.3 109.89 L 34.57 109.89 L 34.57 118.34 L 23.3 118.34 C 20.97 118.34 19.07 116.44 19.07 114.12 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 19.07 89.71 C 19.07 87.38 20.97 85.48 23.3 85.48 L 34.57 85.48 L 34.57 93.94 L 23.3 93.94 C 20.97 93.94 19.07 92.04 19.07 89.71 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 19.07 65.3 C 19.07 62.98 20.97 61.08 23.3 61.08 L 34.57 61.08 L 34.57 69.54 L 23.3 69.54 C 20.97 69.54 19.07 67.63 19.07 65.3 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 19.07 40.9 L 19.07 40.9 C 19.07 38.57 20.97 36.67 23.3 36.67 L 34.57 36.67 L 34.57 45.13 L 23.3 45.13 C 20.97 45.13 19.07 43.23 19.07 40.9 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 172.1 40.9 C 172.1 43.23 170.2 45.13 167.87 45.13 L 156.59 45.13 L 156.59 36.67 L 167.87 36.67 C 170.2 36.67 172.1 38.57 172.1 40.9 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 172.1 65.3 C 172.1 67.63 170.2 69.54 167.87 69.54 L 156.59 69.54 L 156.59 61.08 L 167.87 61.08 C 170.2 61.08 172.1 62.98 172.1 65.3 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 172.1 89.71 C 172.1 92.04 170.2 93.94 167.87 93.94 L 156.59 93.94 L 156.59 85.48 L 167.87 85.48 C 170.2 85.48 172.1 87.38 172.1 89.71 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 172.1 114.11 L 172.1 114.12 C 172.1 116.44 170.2 118.34 167.87 118.34 L 156.59 118.34 L 156.59 109.89 L 167.87 109.89 C 170.2 109.89 172.1 111.79 172.1 114.11 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 132.2 154.02 L 132.19 154.02 C 129.87 154.02 127.96 152.12 127.96 149.79 L 127.96 138.52 L 136.42 138.52 L 136.42 149.79 C 136.42 152.12 134.52 154.02 132.2 154.02 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 107.79 154.02 C 105.46 154.02 103.56 152.12 103.56 149.79 L 103.56 138.52 L 112.02 138.52 L 112.02 149.79 C 112.02 152.12 110.11 154.02 107.79 154.02 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 83.38 154.02 C 81.06 154.02 79.16 152.12 79.16 149.79 L 79.16 138.52 L 87.61 138.52 L 87.61 149.79 C 87.61 152.12 85.71 154.02 83.38 154.02 " /><path fill-rule="evenodd" fill="rgb(13.73%, 12.16%, 12.55%)" fill-opacity="1" d="M 58.98 154.02 L 58.98 154.02 C 56.65 154.02 54.75 152.12 54.75 149.79 L 54.75 138.52 L 63.21 138.52 L 63.21 149.79 C 63.21 152.12 61.3 154.02 58.98 154.02 " />
+</g></symbol></svg>
+<header><a class="brand" href="./index.html"><svg width="32" height="32"><use href="#logo"/></svg> LARC UFPE</a>
+<nav><a href="#sobre">Sobre</a><a href="#projetos">Projetos</a><a href="#seletivo">Seleção</a><a href="#documentos">Documentos</a><a href="#eventos">Calendário</a></nav><button id="tema" class="alt" type="button">Modo claro</button></header>
 <main>
-
-<!-- ============ VIEW: INÍCIO (apenas informações introdutórias) ============ -->
-<div data-view="home">
-  <section class="grid-bg pt-32 pb-20 px-5">
-    <div class="max-w-6xl mx-auto grid md:grid-cols-2 gap-10 items-center">
-      <div>
-        <h1 class="font-display font-bold text-4xl sm:text-5xl lg:text-6xl text-white leading-tight">
-          Robótica e controle, do cálculo à bancada.
-        </h1>
-        <p class="mt-6 text-lg text-steel max-w-xl">
-          A LARC UFPE reúne estudantes para estudar, pesquisar e construir sistemas de robótica, controle e automação — com projetos reais e mentoria entre veteranos e calouros.
-        </p>
-        <div class="mt-8 flex flex-wrap gap-3">
-          <a href="#/projetos" class="bg-white text-navy font-semibold px-6 py-3 rounded-md hover:bg-steel transition">Conheça nossos projetos</a>
-          <a href="#/selecao" class="border border-steel text-white font-semibold px-6 py-3 rounded-md hover:bg-chip transition">Inscreva-se no Processo Seletivo</a>
-        </div>
-      </div>
-
-      <!-- Braço robótico interativo: segue o cursor (cinemática inversa de 2 elos) -->
-      <figure class="bg-navy border border-steel/20 rounded-xl p-4">
-        <svg id="arm" viewBox="0 0 400 300" class="w-full h-auto" role="img" aria-label="Braço robótico que segue o cursor">
-          <line x1="40" y1="260" x2="360" y2="260" stroke="#a4bdd3" stroke-opacity=".4"/>
-          <rect x="170" y="250" width="60" height="12" fill="#052865" stroke="#a4bdd3"/>
-          <line id="l1" x1="200" y1="250" x2="200" y2="150" stroke="#a4bdd3" stroke-width="10" stroke-linecap="round"/>
-          <line id="l2" x1="200" y1="150" x2="200" y2="60" stroke="#7fb0cc" stroke-width="8" stroke-linecap="round"/>
-          <circle cx="200" cy="250" r="9" fill="#031a3d" stroke="#7fb0cc" stroke-width="2"/>
-          <circle id="j" cx="200" cy="150" r="8" fill="#031a3d" stroke="#7fb0cc" stroke-width="2"/>
-          <circle id="ef" cx="200" cy="60" r="7" fill="#ffffff"/>
-        </svg>
-        <figcaption class="text-sm text-steel mt-2">Mova o cursor sobre o desenho: o braço resolve a cinemática inversa em tempo real.</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section id="sobre" class="py-20 px-5 bg-navy">
-    <div class="max-w-6xl mx-auto">
-      <h2 class="font-display font-bold text-3xl text-white">Sobre Nós</h2>
-      <div class="mt-6 grid md:grid-cols-2 gap-10">
-        <div class="space-y-4 text-steel">
-          <p>Nossa Liga Acadêmica é uma organização estudantil sem fins lucrativos dedicada ao aprofundamento do conhecimento científico e à formação complementar de estudantes universitários. Promovemos atividades de ensino, pesquisa e extensão que vão além da grade curricular tradicional.</p>
-          <p>Nosso objetivo é democratizar os estudos em engenharia de controle e robótica para solucionar problemas cotidianos da sociedade. Na condição de Liga Acadêmica, conseguimos realizar vários tipos de projetos que visam esse objetivo, são exemplos deles <strong class="text-white underline">Mostras Científicas</strong>, <strong class="text-white underline">Minicursos</strong> e <strong class="text-white underline">treinamentos</strong>.</p>
-        </div>
-        <dl class="grid sm:grid-cols-3 md:grid-cols-1 gap-4">
-          <div class="border-l-2 border-accent pl-4"><dt class="font-display text-white font-bold">Missão</dt><dd class="text-steel text-sm">Democratizar o estudo da engenharia de controle e da robótica, promovendo ensino, pesquisa e extensão que complementem a formação universitária e ajudem a resolver problemas cotidianos da sociedade.</dd></div>
-          <div class="border-l-2 border-accent pl-4"><dt class="font-display text-white font-bold">Visão</dt><dd class="text-steel text-sm">Ser reconhecida como uma liga acadêmica de referência em robótica e controle, formando estudantes preparados para a ciência, a tecnologia e o mercado.</dd></div>
-          <div class="border-l-2 border-accent pl-4"><dt class="font-display text-white font-bold">Valores</dt><dd class="text-steel text-sm">Compromisso com o conhecimento científico, acesso aberto ao aprendizado, trabalho em equipe, responsabilidade social e ética acadêmica.</dd></div>
-        </dl>
-      </div>
-
-      <h3 class="font-display font-bold text-xl text-white mt-14">Direção atual</h3>
-      <div id="lista-equipe" class="mt-6 grid grid-cols-2 md:grid-cols-4 gap-5">
-        <div><img class="rounded-lg w-full aspect-square object-cover" src="https://placehold.co/300x300/36677f/ffffff?text=Foto" alt="Foto do presidente"><p class="mt-2 font-semibold text-white">João Paulo</p><p class="text-sm text-steel">Presidente</p></div>
-        <div><img class="rounded-lg w-full aspect-square object-cover" src="https://placehold.co/300x300/36677f/ffffff?text=Foto" alt="Foto da vice-presidente"><p class="mt-2 font-semibold text-white">Karízia Abzaik</p><p class="text-sm text-steel">Vice-presidente</p></div>
-        <div><img class="rounded-lg w-full aspect-square object-cover" src="https://placehold.co/300x300/36677f/ffffff?text=Foto" alt="Foto do Secretário"><p class="mt-2 font-semibold text-white">João Henrique</p><p class="text-sm text-steel">Secretário</p></div>
-        <div><img class="rounded-lg w-full aspect-square object-cover" src="https://placehold.co/300x300/36677f/ffffff?text=Foto" alt="Foto do diretor de extensão"><p class="mt-2 font-semibold text-white">João Marcos</p><p class="text-sm text-steel">Diretor de extensão</p></div>
-        <div><img class="rounded-lg w-full aspect-square object-cover" src="https://placehold.co/300x300/36677f/ffffff?text=Foto" alt="Foto do diretor de pesquisa"><p class="mt-2 font-semibold text-white">Henry</p><p class="text-sm text-steel">Diretor de pesquisa</p></div>
-        <div><img class="rounded-lg w-full aspect-square object-cover" src="https://placehold.co/300x300/36677f/ffffff?text=Foto" alt="Foto do diretor de marketing"><p class="mt-2 font-semibold text-white">Rafael</p><p class="text-sm text-steel">Diretor de marketing</p></div>
-      </div>
-    </div>
-  </section>
+<div class="hero">
+<div><h1>Robótica e controle, do cálculo à bancada.</h1>
+<p>Liga Acadêmica de Robótica e Controle da Universidade Federal de Pernambuco.</p>
+<a class="btn" href="#projetos">Ver projetos</a> <a class="btn alt" href="#seletivo">Processo seletivo</a></div>
+<svg id="braco" viewBox="0 0 400 300" role="img" aria-label="Braço robótico de dois elos que segue o cursor">
+<path class="guia" d="M10 250h380M10 250A190 190 0 0 1 390 250"/>
+<line id="elo1" class="elo"/><line id="elo2" class="elo"/>
+<circle cx="200" cy="250" r="12"/><circle id="cotovelo" r="9"/><circle id="ponta" r="6"/>
+<text id="angulos" x="10" y="285"></text></svg>
 </div>
-
-<!-- ============ VIEW: ATIVIDADES E PROJETOS (abas + pastinhas) ============ -->
-<!-- As abas e os cards são montados pelo app.js (dados do Supabase ou exemplos) -->
-<section id="projetos" data-view="projetos" hidden class="pt-28 pb-20 px-5 min-h-[70vh]">
-  <div class="max-w-6xl mx-auto">
-    <h1 class="font-display font-bold text-3xl text-white">Atividades e projetos</h1>
-    <p class="mt-3 text-steel max-w-2xl">Escolha uma categoria e abra a pasta para ver fotos, materiais e links de cada atividade.</p>
-    <nav id="abas-projetos" class="mt-6 flex flex-wrap gap-2" aria-label="Categorias"></nav>
-    <div id="lista-projetos" class="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-9"></div>
-  </div>
+<section id="sobre"><h2>Sobre nós</h2>
+<div class="grid">
+<div><h3>Missão</h3><p>Aproximar estudantes da prática em robótica e controle.</p></div>
+<div><h3>Visão</h3><p>Ser referência estudantil em robótica e controle na UFPE.</p></div>
+<div><h3>Valores</h3><p>Rigor técnico, colaboração e conhecimento compartilhado.</p></div></div>
+<div><h3>Missão</h3><p>Democratizar o estudo da engenharia de controle e da robótica, promovendo ensino, pesquisa e extensão que complementem a formação universitária e ajudem a resolver problemas cotidianos da sociedade.</p></div>
+<div><h3>Visão</h3><p>Ser reconhecida como uma liga acadêmica de referência em robótica e controle, formando estudantes preparados para a ciência, a tecnologia e o mercado.</p></div>
+<div><h3>Valores</h3><p>Compromisso com o conhecimento científico, acesso aberto ao aprendizado, trabalho em equipe, responsabilidade social e ética acadêmica.</p></div></div>
+<h3>Direção atual</h3><div id="lista-equipe" class="grid">Carregando…</div>
 </section>
-
-<!-- ============ VIEW: DETALHE DO PROJETO/EVENTO (montado pelo app.js) ============ -->
-<section data-view="projeto" hidden class="pt-28 pb-20 px-5 min-h-[70vh]">
-  <div id="detalhe" class="max-w-5xl mx-auto"></div>
+<section id="projetos"><h2>Atividades e projetos</h2>
+<div id="filtros">
+<button aria-pressed="true">Todos</button><button aria-pressed="false">Robótica</button><button aria-pressed="false">Controle</button><button aria-pressed="false">Automação</button></div>
+<div id="lista-projetos">Carregando…</div>
 </section>
-
-<!-- ============ VIEW: PROCESSO SELETIVO ============ -->
-<section id="seletivo" data-view="selecao" hidden class="pt-28 pb-20 px-5 min-h-[70vh]">
-  <div class="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12">
-    <div>
-      <h1 class="font-display font-bold text-3xl text-white">Processo seletivo</h1>
-      <p class="mt-3 text-steel">Abrimos vagas a cada semestre para estudantes de qualquer curso. Não exigimos experiência prévia.</p>
-      <h2 class="font-display font-bold text-white mt-8">Requisitos</h2>
-      <ul class="mt-3 space-y-2 text-steel list-disc pl-5">
-        <li>Matrícula ativa em curso de graduação.</li>
-        <li>Disponibilidade de 6 horas semanais.</li>
-        <li>Interesse em aprender e trabalhar em equipe.</li>
-      </ul>
-      <!-- Troque o link pelo seu Google Forms ou Typeform (também pode ser preenchido pelo app.js) -->
-      <a id="inscricao" href="https://forms.gle/SEU-LINK" target="_blank" rel="noopener" class="inline-block mt-8 bg-white text-navy font-semibold px-6 py-3 rounded-md hover:bg-steel transition">Preencher inscrição</a>
-    </div>
-    <div>
-      <h2 class="font-display font-bold text-white">Etapas do edital</h2>
-      <ol class="mt-4 space-y-5 border-l border-steel/30 pl-6">
-        <li class="relative"><span class="absolute -left-[34px] top-0 w-6 h-6 rounded-full bg-white text-navy text-xs font-bold grid place-items-center">1</span><p class="font-semibold text-white">Inscrição</p><p class="text-sm text-steel">Formulário online com dados e motivação.</p></li>
-        <li class="relative"><span class="absolute -left-[34px] top-0 w-6 h-6 rounded-full bg-white text-navy text-xs font-bold grid place-items-center">2</span><p class="font-semibold text-white">Oficina prática</p><p class="text-sm text-steel">Montagem de um circuito simples em grupo.</p></li>
-        <li class="relative"><span class="absolute -left-[34px] top-0 w-6 h-6 rounded-full bg-white text-navy text-xs font-bold grid place-items-center">3</span><p class="font-semibold text-white">Entrevista</p><p class="text-sm text-steel">Conversa de 15 minutos com a direção.</p></li>
-        <li class="relative"><span class="absolute -left-[34px] top-0 w-6 h-6 rounded-full bg-white text-navy text-xs font-bold grid place-items-center">4</span><p class="font-semibold text-white">Resultado</p><p class="text-sm text-steel">Divulgado no Instagram e por e-mail.</p></li>
-      </ol>
-    </div>
-  </div>
+<section id="seletivo"><h2>Processo seletivo</h2>
+<h3>Requisitos</h3>
+<ul><li>[Editar: vínculo e período exigidos]</li><li>[Editar: disponibilidade semanal]</li></ul>
+<h3>Etapas</h3>
+<ol><li>Inscrição</li><li>[Editar: avaliação]</li><li>[Editar: entrevista]</li><li>Resultado</li></ol>
+<a id="inscricao" class="btn" target="_blank" rel="noopener" hidden>Fazer inscrição</a>
 </section>
-
-<!-- ============ VIEW: DOCUMENTOS ============ -->
-<section id="documentos" data-view="documentos" hidden class="pt-28 pb-20 px-5 min-h-[70vh]">
-  <div class="max-w-4xl mx-auto">
-    <h1 class="font-display font-bold text-3xl text-white">Documentos úteis</h1>
-    <ul id="lista-documentos" class="mt-8 divide-y divide-steel/20 border border-steel/20 rounded-xl overflow-hidden">
-      <!-- Coloque os PDFs na pasta ./docs ou carregue via app.js -->
-      <li><a href="./docs/estatuto.pdf" download class="flex justify-between items-center px-5 py-4 hover:bg-navy"><span>Estatuto da liga</span><span class="text-sm text-accent">PDF</span></a></li>
-      <li><a href="./docs/regimento-interno.pdf" download class="flex justify-between items-center px-5 py-4 hover:bg-navy"><span>Regimento interno</span><span class="text-sm text-accent">PDF</span></a></li>
-      <li><a href="./docs/atas.pdf" download class="flex justify-between items-center px-5 py-4 hover:bg-navy"><span>Atas das reuniões</span><span class="text-sm text-accent">PDF</span></a></li>
-      <li><a href="./docs/modelo-relatorio.pdf" download class="flex justify-between items-center px-5 py-4 hover:bg-navy"><span>Modelo de relatório de projeto</span><span class="text-sm text-accent">PDF</span></a></li>
-      <li><a href="./docs/modelo-apresentacao.pdf" download class="flex justify-between items-center px-5 py-4 hover:bg-navy"><span>Modelo de apresentação</span><span class="text-sm text-accent">PDF</span></a></li>
-    </ul>
-  </div>
+<section id="documentos"><h2>Documentos úteis</h2>
+<ul id="lista-documentos" class="lista"><li>Carregando…</li></ul>
 </section>
-
-<!-- ============ VIEW: EVENTOS ============ -->
-<section id="eventos" data-view="eventos" hidden class="pt-28 pb-20 px-5 min-h-[70vh]">
-  <div class="max-w-4xl mx-auto">
-    <h1 class="font-display font-bold text-3xl text-white">Calendário e eventos</h1>
-    <ol id="lista-eventos" class="mt-8 space-y-4">
-      <!-- Borda branca = prazo; demais = evento -->
-      <li class="flex gap-5 bg-navy border border-steel/20 rounded-xl p-4">
-        <div class="w-16 text-center shrink-0"><p class="font-display text-2xl font-bold text-accent">15</p><p class="text-xs text-steel">mar</p></div>
-        <div><p class="font-semibold text-white">Workshop: introdução ao Arduino e ESP32</p><p class="text-sm text-steel">14h, Laboratório de Controle</p></div>
-      </li>
-      <li class="flex gap-5 bg-navy border border-steel/20 rounded-xl p-4">
-        <div class="w-16 text-center shrink-0"><p class="font-display text-2xl font-bold text-accent">28</p><p class="text-xs text-steel">mar</p></div>
-        <div><p class="font-semibold text-white">Palestra: robótica móvel na indústria</p><p class="text-sm text-steel">19h, Auditório do CTG</p></div>
-      </li>
-      <li class="flex gap-5 bg-navy border border-white/50 rounded-xl p-4">
-        <div class="w-16 text-center shrink-0"><p class="font-display text-2xl font-bold text-white">05</p><p class="text-xs text-steel">abr</p></div>
-        <div><p class="font-semibold text-white">Prazo final de inscrição no processo seletivo</p><p class="text-sm text-steel">Até 23h59</p></div>
-      </li>
-      <li class="flex gap-5 bg-navy border border-steel/20 rounded-xl p-4">
-        <div class="w-16 text-center shrink-0"><p class="font-display text-2xl font-bold text-accent">12</p><p class="text-xs text-steel">abr</p></div>
-        <div><p class="font-semibold text-white">Reunião aberta para novos interessados</p><p class="text-sm text-steel">16h, Sala da liga</p></div>
-      </li>
-    </ol>
-  </div>
+<section id="eventos"><h2>Calendário e eventos</h2>
+<ul id="lista-eventos" class="lista"><li>Carregando…</li></ul>
 </section>
-
 </main>
-
-<!-- Visualizador ampliado das fotos da galeria (controlado pelo app.js) -->
-<div id="lightbox" class="hidden fixed inset-0 z-[60] bg-ink/95 p-4 cursor-zoom-out items-center justify-center" role="dialog" aria-label="Foto ampliada">
-  <img alt="" class="max-h-full max-w-full rounded-lg">
-</div>
-
-<!-- ============ RODAPÉ ============ -->
-<footer class="py-12 px-5 border-t border-steel/20">
-  <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between gap-6">
-    <div>
-      <p class="font-display font-bold text-white flex items-center gap-2"><svg width="32" height="32" aria-hidden="true"><use href="#logo"/></svg>LARC UFPE</p>
-      <p class="text-sm text-steel mt-1">Liga Acadêmica de Robótica e Controle · Universidade Federal de Pernambuco</p>
-    </div>
-    <ul class="flex flex-wrap gap-5 text-sm">
-      <li><a class="hover:text-accent" href="https://www.instagram.com/larc.ufpe/" target="_blank" rel="noopener">Instagram</a></li>
-      <li><a class="hover:text-accent" href="https://github.com/SUA_ORG" target="_blank" rel="noopener">GitHub</a></li>
-      <li><a class="hover:text-accent" href="https://linkedin.com/company/SUA_PAGINA" target="_blank" rel="noopener">LinkedIn</a></li>
-      <li><a class="hover:text-accent" href="mailto:larc.ufpe@gmail.com">larc.ufpe@gmail.com</a></li>
-      <li><a class="hover:text-accent" href="./participante.html">Área do membro</a></li>
-      <li><a class="hover:text-accent" href="./admin.html">Administração</a></li>
-    </ul>
-  </div>
-  <p class="max-w-6xl mx-auto mt-8 text-xs text-steel">© <span id="ano"></span> LARC UFPE. Todos os direitos reservados.</p>
-</footer>
-
-<script>
-  const $ = id => document.getElementById(id);
-
-  // Menu mobile (fecha ao navegar)
-  const burger = $('burger'), mm = $('menu-mobile');
-  function setMenu(open) { mm.classList.toggle('hidden', !open); mm.classList.toggle('flex', open); burger.setAttribute('aria-expanded', open); }
-  burger.addEventListener('click', () => setMenu(mm.classList.contains('hidden')));
-  addEventListener('hashchange', () => setMenu(false));
-
-  // Braço robótico: cinemática inversa de 2 elos (base em 200,250; elos de 100 e 90)
-  const svg = $('arm'), L1 = 100, L2 = 90, bx = 200, by = 250;
-  function solve(tx, ty) {
-    const dx = tx - bx, dy = ty - by, d = Math.min(Math.hypot(dx, dy), L1 + L2 - 1);
-    const a = Math.atan2(dy, dx), c = Math.acos((L1*L1 + d*d - L2*L2) / (2*L1*d)), t1 = a - c;
-    const jx = bx + L1*Math.cos(t1), jy = by + L1*Math.sin(t1), ex = bx + d*Math.cos(a), ey = by + d*Math.sin(a);
-    $('l1').setAttribute('x2', jx); $('l1').setAttribute('y2', jy);
-    $('l2').setAttribute('x1', jx); $('l2').setAttribute('y1', jy); $('l2').setAttribute('x2', ex); $('l2').setAttribute('y2', ey);
-    $('j').setAttribute('cx', jx); $('j').setAttribute('cy', jy); $('ef').setAttribute('cx', ex); $('ef').setAttribute('cy', ey);
-  }
-  solve(260, 90);
-  svg.addEventListener('pointermove', e => {
-    const r = svg.getBoundingClientRect();
-    solve((e.clientX - r.left) * 400 / r.width, Math.min((e.clientY - r.top) * 300 / r.height, 245));
-  });
-
-  $('ano').textContent = new Date().getFullYear();
-</script>
-
-<!-- Supabase + rotas + dados dinâmicos (preencha o config.js) -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.js"></script>
+<footer><a class="brand" href="./index.html"><svg width="32" height="32"><use href="#logo"/></svg> LARC UFPE</a><a href="./participante.html">Área do membro</a> <a href="./admin.html">Administração</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="./config.js"></script>
 <script src="./app.js"></script>
 </body>
