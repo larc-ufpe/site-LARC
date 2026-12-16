@@ -14,7 +14,7 @@ section{padding:3rem 0;border-top:1px solid var(--aco);scroll-margin-top:1rem}
 .card{background:var(--marinho);border:1px solid var(--aco);border-radius:6px;padding:1rem;margin:.5rem 0}
 .card img{width:100%;aspect-ratio:4/3;object-fit:cover}
 .card a{margin-right:1rem}
-.btn,button{display:inline-block;font:inherit;background:var(--destaque);color:var(--fundo);border:1px solid var(--destaque);border-radius:4px;padding:.5rem 1rem;cursor:pointer;text-decoration:none}
+.btn,button{display:inline-block;font:inherit;background:var(--botao);color:var(--botao-t);border:1px solid var(--botao);border-radius:4px;padding:.5rem 1rem;cursor:pointer;text-decoration:none}
 .alt,button[aria-pressed=false]{background:transparent;color:var(--destaque)}
 #filtros,#abas{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
 .lista{list-style:none;padding:0}
@@ -27,7 +27,7 @@ input,select,textarea{font:inherit;padding:.5rem;background:var(--marinho);color
 #braco{width:100%;touch-action:none;background:var(--marinho);border:1px solid var(--aco);border-radius:6px}
 #braco circle{fill:var(--gelo)}
 #braco text{fill:var(--gelo);font-size:12px}
-.elo{stroke:var(--destaque);stroke-width:10;stroke-linecap:round}
+.elo{stroke:var(--botao);stroke-width:10;stroke-linecap:round}
 .guia{fill:none;stroke:var(--aco);stroke-dasharray:4 6}
 :focus-visible{outline:2px solid var(--titulo);outline-offset:2px}
 [hidden]{display:none!important}

@@ -22,14 +22,14 @@ a{color:var(--destaque)}
 #busca{flex:1;max-width:26rem;margin:0 auto}
 #rail{background:var(--faixa);display:flex;flex-direction:column;border-right:1px solid var(--aco);overflow-y:auto}
 #rail a{display:grid;justify-items:center;gap:2px;padding:.7rem 0;font-size:11px;text-decoration:none;color:var(--gelo);border-left:3px solid transparent}
-#rail a.on{color:var(--titulo);background:var(--marinho);border-color:var(--destaque)}
+#rail a.on{color:#fff;background:var(--botao);border-color:var(--botao)}
 #rail svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
 main{overflow:auto;padding:1.25rem}
 #aviso{position:fixed;bottom:0;left:0;right:0;margin:0;padding:.5rem 1rem;background:var(--marinho);border-top:1px solid var(--aco);z-index:5}
 #aviso:empty{display:none}
 .erro,.atraso{color:var(--erro)}
 input,select,textarea,button,.btn{font:inherit;padding:.4rem .6rem;border-radius:4px;border:1px solid var(--aco);background:var(--marinho);color:var(--titulo)}
-button,.btn{background:var(--destaque);color:var(--fundo);border-color:var(--destaque);cursor:pointer;text-decoration:none;display:inline-block}
+button,.btn{background:var(--botao);color:var(--botao-t);border-color:var(--botao);cursor:pointer;text-decoration:none;display:inline-block}
 button.alt{background:transparent;color:var(--destaque)}
 .card{background:var(--marinho);border:1px solid var(--aco);border-radius:6px;padding:.8rem;margin:.5rem 0}
 .duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1.5rem}
@@ -42,7 +42,13 @@ td,th{padding:.3rem .4rem}
 .entrada form{display:grid;gap:.7rem}
 label{display:grid;gap:.2rem}
 :focus-visible{outline:2px solid var(--titulo);outline-offset:2px}
-@media(max-width:700px){#app{grid-template:56px 1fr 64px/1fr}#top{grid-column:1}#rail{grid-row:3;flex-direction:row;border-top:1px solid var(--aco);border-right:0}#rail a{flex:1;border-left:0;border-top:3px solid transparent;font-size:10px}#rail a.on{border-color:var(--destaque)}.nome{display:none}#aviso{bottom:64px}}
+@media(max-width:700px){#app{grid-template:56px 1fr 64px/1fr}#top{grid-column:1}#rail{grid-row:3;flex-direction:row;border-top:1px solid var(--aco);border-right:0}#rail a{flex:1;border-left:0;border-top:3px solid transparent;font-size:10px}#rail a.on{border-color:var(--botao)}.nome{display:none}#aviso{bottom:64px}}
+.okgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem;align-items:start}
+.mod{margin:0}
+.atv{display:grid;grid-template-columns:1fr 4.5rem 4.5rem 3rem auto;gap:.4rem;align-items:center;padding:.4rem 0;border-bottom:1px solid var(--aco)}
+.atv .at{grid-column:1/-1}
+.atv input{width:100%;min-width:0}
+.cab{font-size:12px;padding-bottom:.2rem}
 </style>
 </head>
 <body>
@@ -78,6 +84,7 @@ label{display:grid;gap:.2rem}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="./config.js"></script>
+<script src="./sessao.js"></script>
 <script src="./disp.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -192,7 +199,7 @@ async function enviarDisp() {
 function calcOkr() {
   document.querySelectorAll('[data-sem]').forEach(s => {
     let D = 0, G = 0;
-    s.querySelectorAll('tr[data-r]').forEach(r => {
+    s.querySelectorAll('[data-r]').forEach(r => {
       const d = +r.querySelector('[data-okc$=":done"]').value || 0, g = +r.querySelector('[data-okc$=":goal"]').value || 0;
       D += d; G += g;
       r.querySelector('.p').textContent = (g ? Math.round(d / g * 100) : 0) + '%';
@@ -208,12 +215,14 @@ async function rOkrs() {
   const pct = l => { const g = l.reduce((s, o) => s + Number(o.goal || 0), 0); return g ? Math.round(l.reduce((s, o) => s + Number(o.done || 0), 0) / g * 100) : 0; };
   const resumo = nomes.filter(n => d.some(o => o.member_name === n)).map(n => {
     const m = d.filter(o => o.member_name === n);
-    return `<tr class="item"><td>${esc(n)}</td>${[1, 2, 3, 4].map(w => `<td>${pct(m.filter(o => o.week === w))}%</td>`).join('')}<td>${pct(m)}%</td></tr>`;
+    return `<tr class="item"><td>${esc(n)}</td>${[1, 2, 3, 4].map(w => `<td>${pct(m.filter(o => o.week === w))}%</td>`).join('')}<td><strong>${pct(m)}%</strong></td></tr>`;
   }).join('');
   const meus = d.filter(o => o.member_name === okMembro);
   $('vista').innerHTML = `<div class="barra"><h2>OKRs</h2><input type="month" id="ciclo" value="${esc(ciclo)}" aria-label="Mês"><select id="okm" aria-label="Membro">${nomes.map(n => `<option ${n === okMembro ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
-  <details><summary>Resumo do mês</summary><table><tr><th>Membro</th><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 3</th><th>Sem. 4</th><th>Mês</th></tr>${resumo || '<tr><td colspan="6">Nenhuma atividade neste mês.</td></tr>'}</table></details>
-  ${[1, 2, 3, 4].map(w => { const l = meus.filter(o => o.week === w); return `<details data-sem="${w}" ${l.length ? 'open' : ''}><summary>Semana ${w} · <span class="ps">0%</span></summary>${l.length ? `<table><tr><th>Data</th><th>Atividade</th><th>Concluído</th><th>Objetivo</th><th>%</th><th></th></tr>${l.map(o => `<tr class="item" data-r><td><input type="date" value="${esc(o.activity_date)}" data-okc="${o.id}:activity_date" aria-label="Data"></td><td><input value="${esc(o.activity)}" data-okc="${o.id}:activity" aria-label="Atividade" style="width:100%"></td><td><input type="number" step="any" value="${esc(o.done)}" data-okc="${o.id}:done" style="width:5rem" aria-label="Concluído"></td><td><input type="number" step="any" value="${esc(o.goal)}" data-okc="${o.id}:goal" style="width:5rem" aria-label="Objetivo"></td><td class="p">0%</td><td>${del('okr_atividades', o.id)}</td></tr>`).join('')}</table>` : ''}<button class="alt" data-addok="${w}">+ Atividade</button></details>`; }).join('')}`;
+  <div class="okgrid">
+  <section class="card mod" style="grid-column:1/-1"><h3>Resumo do mês</h3><div style="overflow-x:auto"><table><tr><th>Membro</th><th>Sem. 1</th><th>Sem. 2</th><th>Sem. 3</th><th>Sem. 4</th><th>Mês</th></tr>${resumo || '<tr><td colspan="6">Nenhuma atividade neste mês.</td></tr>'}</table></div></section>
+  ${[1, 2, 3, 4].map(w => { const l = meus.filter(o => o.week === w); return `<section class="card mod" data-sem="${w}"><div class="barra" style="justify-content:space-between"><h3>Semana ${w}</h3><span class="tag ps">0%</span></div>${l.length ? `<div class="atv cab"><span>Data</span><span>Concl.</span><span>Obj.</span><span>%</span><span></span></div>${l.map(o => `<div class="atv item" data-r><input class="at" value="${esc(o.activity)}" data-okc="${o.id}:activity" placeholder="Atividade" aria-label="Atividade"><input type="date" value="${esc(o.activity_date)}" data-okc="${o.id}:activity_date" aria-label="Data"><input type="number" step="any" value="${esc(o.done)}" data-okc="${o.id}:done" aria-label="Concluído"><input type="number" step="any" value="${esc(o.goal)}" data-okc="${o.id}:goal" aria-label="Objetivo"><span class="p">0%</span>${del('okr_atividades', o.id)}</div>`).join('')}` : '<p>Sem atividades nesta semana.</p>'}<button class="alt" data-addok="${w}">+ Atividade</button></section>`; }).join('')}
+  </div>`;
   $('ciclo').onchange = e => { ciclo = e.target.value || ciclo; rota(); };
   $('okm').onchange = e => { okMembro = e.target.value; rota(); };
   calcOkr();
