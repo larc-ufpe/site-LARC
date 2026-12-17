@@ -59,10 +59,10 @@ async function carregar(tabela, ordem, alvo, render) {
   }
 }
 const vazio = '<p>Nada publicado por enquanto.</p>';
-const abrir = (u, t) => safeUrl(u) ? `<a href="${safeUrl(u)}" target="_blank" rel="noopener">${t}</a>` : '';
+const abrir = (u, t) => safeUrl(u) ? `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${t}</a>` : '';
 
 carregar('team', 'sort_order', 'lista-equipe', (d, el) => el.innerHTML = d.map(m =>
-  `<article><div class="foto">${safeUrl(m.photo_url) ? `<img src="${safeUrl(m.photo_url)}" alt="${esc(m.name)}" loading="lazy">` : esc((m.name || '?').trim()[0])}</div><h4>${esc(m.name)}</h4><p>${esc(m.role)}</p></article>`).join('') || vazio);
+  `<article><div class="foto">${safeUrl(m.photo_url) ? `<img src="${esc(safeUrl(m.photo_url))}" alt="${esc(m.name)}" loading="lazy">` : esc((m.name || '?').trim()[0])}</div><h4>${esc(m.name)}</h4><p>${esc(m.role)}</p></article>`).join('') || vazio);
 
 // Projetos em pastas
 let projetos = [], cat = null, area = 'Todas';
@@ -72,13 +72,13 @@ function mostrarProjetos() {
   if (!cats.includes(cat)) cat = cats[0];
   $('pilulas').innerHTML = cats.map(c => `<button aria-pressed="${c === cat}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
   const l = projetos.filter(p => (p.category || 'Outros') === cat && (area === 'Todas' || p.area === area));
-  $('pastas').innerHTML = l.map(p => `<article class="pasta" tabindex="0" role="button" data-id="${p.id}">${safeUrl(p.image_url) ? `<img src="${safeUrl(p.image_url)}" alt="" loading="lazy">` : `<span class="sub">${esc(p.area)}</span>`}<h3>${esc(p.title)}</h3></article>`).join('') || vazio;
+  $('pastas').innerHTML = l.map(p => `<article class="pasta" tabindex="0" role="button" data-id="${p.id}">${safeUrl(p.image_url) ? `<img src="${esc(safeUrl(p.image_url))}" alt="" loading="lazy">` : `<span class="sub">${esc(p.area)}</span>`}<h3>${esc(p.title)}</h3></article>`).join('') || vazio;
 }
 function abrirPasta(id) {
   const p = projetos.find(x => String(x.id) === String(id));
   if (!p) return;
-  $('modal-corpo').innerHTML = `<h3>${esc(p.title)}</h3>${safeUrl(p.image_url) ? `<img src="${safeUrl(p.image_url)}" alt="${esc(p.title)}">` : ''}<p>${esc(p.description)}</p>
-  <div class="acoes">${safeUrl(p.link_url) ? `<a class="btn" href="${safeUrl(p.link_url)}" target="_blank" rel="noopener">Abrir link</a>` : ''}${safeUrl(p.file_url) ? `<a class="btn sec" href="${safeUrl(p.file_url)}" target="_blank" rel="noopener">Baixar documento</a>` : ''}</div>`;
+  $('modal-corpo').innerHTML = `<h3>${esc(p.title)}</h3>${safeUrl(p.image_url) ? `<img src="${esc(safeUrl(p.image_url))}" alt="${esc(p.title)}">` : ''}<p>${esc(p.description)}</p>
+  <div class="acoes">${safeUrl(p.link_url) ? `<a class="btn" href="${esc(safeUrl(p.link_url))}" target="_blank" rel="noopener">Abrir link</a>` : ''}${safeUrl(p.file_url) ? `<a class="btn sec" href="${esc(safeUrl(p.file_url))}" target="_blank" rel="noopener">Baixar documento</a>` : ''}</div>`;
   $('modal').showModal();
 }
 carregar('projects', 'id', 'pastas', d => { projetos = d; mostrarProjetos(); });
@@ -88,8 +88,30 @@ $('pastas').addEventListener('click', e => { const c = e.target.closest('.pasta'
 $('pastas').addEventListener('keydown', e => { const c = e.target.closest('.pasta'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirPasta(c.dataset.id); } });
 $('modal').addEventListener('click', e => { if (e.target === $('modal') || e.target.closest('.fechar')) $('modal').close(); });
 
-carregar('documents', 'title', 'lista-documentos', (d, el) => el.innerHTML = d.length ? d.map(x =>
-  `<div class="linha"><span>${esc(x.title)}${x.description ? `<small>${esc(x.description)}</small>` : ''}</span><span>${abrir(x.file_url, /\.pdf($|\?)/i.test(x.file_url || '') ? 'PDF' : 'Abrir')}</span></div>`).join('') : `<div class="linha">${vazio}</div>`);
+// Documentos públicos (audience === 'publico')
+async function carregarDocumentosPublicos() {
+  const el = $('lista-documentos');
+  try {
+    if (!db) throw new Error(configError);
+    let { data, error } = await db
+      .from('documents')
+      .select('*')
+      .eq('audience', 'publico')
+      .order('title');
+    if (error && /audience/i.test(error.message)) {
+      ({ data, error } = await db.from('documents').select('*').order('title'));
+    }
+    if (error) throw error;
+    const docs = (data || []).filter(x => !x.audience || x.audience === 'publico');
+    el.innerHTML = docs.length
+      ? docs.map(x => `<div class="linha"><span>${esc(x.title)}${x.description ? `<small>${esc(x.description)}</small>` : ''}</span><span>${abrir(x.file_url, /\.pdf($|\?)/i.test(x.file_url || '') ? 'PDF' : 'Abrir')}</span></div>`).join('')
+      : `<div class="linha">${vazio}</div>`;
+  } catch (e) {
+    console.error('documents', e);
+    el.innerHTML = `<p class="erro">Erro ao carregar "documents": ${esc(e.message)}</p>`;
+  }
+}
+carregarDocumentosPublicos();
 
 carregar('events', 'event_date', 'lista-eventos', (d, el) => {
   const hoje = new Date().toLocaleDateString('sv');
