@@ -54,14 +54,13 @@ const safeUrl = u => {
   return '';
 };
 
-async function carregar(tabela, ordem, alvo, render, filtro = null) {
+async function carregar(tabela, ordem, alvo, render) {
   const el = $(alvo);
   try {
     if (!db) throw new Error(configError);
     const { data, error } = await db.from(tabela).select('*').order(ordem);
     if (error) throw error;
-    const dados = filtro ? (data || []).filter(filtro) : (data || []);
-    render(dados, el);
+    render(data, el);
   } catch (e) {
     console.error(tabela, e);
     el.innerHTML = `<p class="erro">Erro ao carregar "${tabela}": ${esc(e.message)}</p>`;
@@ -97,14 +96,8 @@ $('pastas').addEventListener('click', e => { const c = e.target.closest('.pasta'
 $('pastas').addEventListener('keydown', e => { const c = e.target.closest('.pasta'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirPasta(c.dataset.id); } });
 $('modal').addEventListener('click', e => { if (e.target === $('modal') || e.target.closest('.fechar')) $('modal').close(); });
 
-carregar(
-  'documents',
-  'title',
-  'lista-documentos',
-  (d, el) => el.innerHTML = d.length ? d.map(x =>
-    `<div class="linha"><span>${esc(x.title)}${x.description ? `<small>${esc(x.description)}</small>` : ''}</span><span>${abrir(x.file_url, /\.pdf($|\?)/i.test(x.file_url || '') ? 'PDF' : 'Abrir')}</span></div>`).join('') : `<div class="linha">${vazio}</div>`,
-  d => (d.audience || 'publico') === 'publico'
-);
+carregar('documents', 'title', 'lista-documentos', (d, el) => el.innerHTML = d.length ? d.map(x =>
+  `<div class="linha"><span>${esc(x.title)}${x.description ? `<small>${esc(x.description)}</small>` : ''}</span><span>${abrir(x.file_url, /\.pdf($|\?)/i.test(x.file_url || '') ? 'PDF' : 'Abrir')}</span></div>`).join('') : `<div class="linha">${vazio}</div>`);
 
 carregar('events', 'event_date', 'lista-eventos', (d, el) => {
   const hoje = new Date().toLocaleDateString('sv');
