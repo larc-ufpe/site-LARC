@@ -126,7 +126,7 @@ const sel = (n, ops, v) => `<select name="${n}" aria-label="${n}">${ops.map(o =>
 const inp = (n, ph, t = 'text', req) => `<input name="${n}" type="${t}" placeholder="${ph}" aria-label="${ph}" ${req ? 'required' : ''} ${t === 'number' ? 'step="any"' : ''}>`;
 const del = (t, id) => `<button type="button" class="alt" data-del="${t}:${id}" aria-label="Excluir">×</button>`;
 const nada = '<p>Nada por aqui ainda.</p>';
-const abrirLink = (u, t) => safeUrl(u) ? `<a href="${safeUrl(u)}" target="_blank" rel="noopener">${t}</a>` : '';
+const abrirLink = (u, t) => safeUrl(u) ? `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${t}</a>` : '';
 const val = f => Object.fromEntries([...f.elements].filter(e => e.name).map(e => [e.name, e.type === 'checkbox' ? e.checked : e.value.trim()]));
 const camposCad = (v = {}) => `
 <label>Nome completo<input name="full_name" required value="${esc(v.full_name)}" autocomplete="name"></label>
@@ -142,7 +142,7 @@ $('cadastro').innerHTML = `<label>E-mail<input name="email" type="email" require
 <label>Senha (mínimo 8 caracteres)<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>${camposCad()}<button>Enviar cadastro</button>`;
 $('rail').innerHTML = Object.entries(VIEWS).map(([k, n]) =>
   `<a href="#${k}" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg><span>${n}</span></a>`).join('');
-$('meet').href = safeUrl(CONFIG.meetUrl) || 'https://meet.google.com/';
+$('meet').href = (typeof CONFIG !== 'undefined' && safeUrl(CONFIG.meetUrl)) ? esc(safeUrl(CONFIG.meetUrl)) : 'https://meet.google.com/';
 
 async function rVisao() {
   const [av, re, ev, ta] = (await Promise.all([
@@ -174,7 +174,7 @@ async function rReun() {
   $('vista').innerHTML = `<h2>Reuniões</h2>
   <form class="card barra" data-t="meetings">${inp('title', 'Título', 'text', 1)}${sel('team_area', AREAS)}<input name="scheduled_at" type="datetime-local" required aria-label="Data e hora">${inp('meet_url', 'Link do Meet (https://meet.google.com/...)', 'url')}<button>Agendar</button></form>
   ${d.map(m => `<article class="card item ${new Date(m.scheduled_at) < new Date() ? 'passada' : ''}"><strong>${esc(m.title)}</strong> <span class="tag">${esc(m.team_area)}</span> ${del('meetings', m.id)}<br><small>${fmt(m.scheduled_at)}</small>
-  <div class="barra">${safeUrl(m.meet_url) ? `<a class="btn" href="${safeUrl(m.meet_url)}" target="_blank" rel="noopener">Entrar (Google Meet)</a><button type="button" class="alt" data-copy="${safeUrl(m.meet_url)}">Copiar link</button>` : ''}<button type="button" class="alt" data-ics="${m.id}">Adicionar ao calendário</button></div>
+  <div class="barra">${safeUrl(m.meet_url) ? `<a class="btn" href="${esc(safeUrl(m.meet_url))}" target="_blank" rel="noopener">Entrar (Google Meet)</a><button type="button" class="alt" data-copy="${esc(safeUrl(m.meet_url))}">Copiar link</button>` : ''}<button type="button" class="alt" data-ics="${m.id}">Adicionar ao calendário</button></div>
   <details><summary>Pauta e ata</summary><textarea id="n${m.id}" rows="3" aria-label="Pauta e ata" style="width:100%">${esc(m.notes)}</textarea><button type="button" class="alt" data-ata="${m.id}">Salvar pauta/ata</button></details></article>`).join('') || nada}`;
 }
 
@@ -245,10 +245,19 @@ async function rOkrs() {
 }
 
 async function rDocs() {
-  const d = ok(await db.from('internal_docs').select('*').order('created_at', { ascending: false }));
+  const [internos, resPart] = await Promise.all([
+    db.from('internal_docs').select('*').order('created_at', { ascending: false }).then(ok),
+    db.from('documents').select('*').eq('audience', 'participante').order('title')
+  ]);
+  const d = internos;
+  const docsPart = resPart.error ? [] : (resPart.data || []);
   const adm = eu.role === 'admin';
+  const blocoPart = docsPart.length
+    ? `<h3>Documentos para participantes</h3>${docsPart.map(x => `<div class="card item barra"><strong>${esc(x.title)}</strong>${x.description ? `<small>${esc(x.description)}</small>` : ''}${abrirLink(x.file_url, 'Abrir')}</div>`).join('')}`
+    : '';
   $('vista').innerHTML = `<h2>Documentos</h2>${adm ? `<form id="docf" class="card barra"><input name="title" placeholder="Título" required aria-label="Título">${sel('category', CATS)}<input name="file" type="file" required aria-label="Arquivo"><button>Enviar documento</button></form>` : ''}
-  ${CATS.map(c => { const l = d.filter(x => x.category === c); return l.length ? `<h3>${c}</h3>${l.map(x => `<div class="card item barra"><strong>${esc(x.title)}</strong><small>${fmt(x.created_at)}</small><button type="button" class="alt" data-doc="${esc(x.file_path)}">Abrir</button>${adm ? `<button type="button" class="alt" data-deldoc="${x.id}:${esc(x.file_path)}" aria-label="Excluir">×</button>` : ''}</div>`).join('')}` : ''; }).join('') || nada}`;
+  ${blocoPart}
+  ${CATS.map(c => { const l = d.filter(x => x.category === c); return l.length ? `<h3>${c}</h3>${l.map(x => `<div class="card item barra"><strong>${esc(x.title)}</strong><small>${fmt(x.created_at)}</small><button type="button" class="alt" data-doc="${esc(x.file_path)}">Abrir</button>${adm ? `<button type="button" class="alt" data-deldoc="${x.id}:${esc(x.file_path)}" aria-label="Excluir">×</button>` : ''}</div>`).join('')}` : ''; }).join('') || (!docsPart.length ? nada : '')}`;
 }
 async function rPerfil() {
   const d = ok(await db.from('member_details').select('*').eq('user_id', eu.id).maybeSingle()) || {};
