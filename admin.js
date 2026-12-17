@@ -1,4 +1,14 @@
 const $ = id => document.getElementById(id);
+
+const CARGOS_DIRECAO = [
+  'I. Presidente(a)',
+  'II. Vice-Presidente(a)',
+  'III. Secretário(a)',
+  'IV. Diretor(a) de Marketing e Comunicação',
+  'V. Diretor(a) de Pesquisa',
+  'VI. Diretor(a) de Extensão'
+];
+
 // [coluna, rótulo, tipo, opções ou formatos aceitos]
 const TABELAS = {
   projects: { nome: 'Projetos', campos: [['title','Título'],['description','Descrição','textarea'],
@@ -10,9 +20,9 @@ const TABELAS = {
   profiles: { nome: 'Permissões', campos: [['name','Nome'],['role','Perfil','select',['participante','admin']],['aprovado','Aprovado','select',['true','false']]] },
   disp: { nome: 'Disponibilidade', campos: [], custom: true },
   com: { nome: 'Membros e avisos', campos: [], custom: true },
-  team: { nome: 'Direção', campos: [['name','Nome'],['role','Cargo'],['sort_order','Ordem','number'],['photo_url','Foto','file','image/*']] }
+  team: { nome: 'Direção', campos: [['name','Nome'],['role','Cargo','select', CARGOS_DIRECAO],['sort_order','Ordem','number'],['photo_url','Foto','file','image/*']] }
 };
-let tabela = 'projects', editando = null;
+let tabela = 'projects', editando = null, registrosAtuais = [];
 
 function status(msg, erro) {
   $('status').textContent = msg;
@@ -43,25 +53,78 @@ async function sessao(s) {
   abrir(tabela);
 }
 
+function cargosOcupados(excetoId = null) {
+  if (tabela !== 'team') return new Set();
+  return new Set(
+    registrosAtuais
+      .filter(r => r.role && String(r.id) !== String(excetoId ?? ''))
+      .map(r => r.role)
+  );
+}
+
+function ordemDoCargo(cargo) {
+  const idx = CARGOS_DIRECAO.indexOf(cargo);
+  return idx >= 0 ? idx + 1 : '';
+}
+
 function formulario(reg) {
   editando = reg || null;
+  const ocupados = cargosOcupados(reg?.id);
+
   $('editor').innerHTML = `<h2>${reg ? 'Editar registro' : 'Novo registro'}</h2>` +
     TABELAS[tabela].campos.map(([k, rotulo, tipo = 'text', op]) => {
       const v = esc(reg?.[k]);
       let campo = `<input name="${k}" type="${tipo}" value="${v}" ${k === 'title' || k === 'name' ? 'required' : ''}>`;
       if (tipo === 'textarea') campo = `<textarea name="${k}" rows="4">${v}</textarea>`;
-      if (tipo === 'select') campo = `<select name="${k}">${op.map(o => `<option ${String(reg?.[k]) === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+      if (tipo === 'select') {
+        if (tabela === 'team' && k === 'role') {
+          const opsHtml = op.map(o => {
+            const usado = ocupados.has(o);
+            const sel = String(reg?.[k]) === o ? 'selected' : '';
+            return `<option value="${esc(o)}" ${sel} ${usado ? 'disabled' : ''}>${esc(o)}${usado ? ' (já ocupado)' : ''}</option>`;
+          }).join('');
+          campo = `<select name="${k}" required><option value="" ${!reg?.[k] ? 'selected' : ''} disabled>Selecione um cargo…</option>${opsHtml}</select>`;
+        } else {
+          campo = `<select name="${k}">${op.map(o => `<option ${String(reg?.[k]) === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+        }
+      }
       if (tipo === 'file') campo = `<input name="${k}" type="file" accept="${op}">${v ? '<small>Já há um arquivo. Envie outro só para substituir.</small>' : ''}`;
+      if (tabela === 'team' && k === 'sort_order') {
+        const ordVal = reg?.sort_order ?? (reg?.role ? ordemDoCargo(reg.role) : '');
+        campo = `<input name="${k}" type="number" value="${esc(ordVal)}" readonly placeholder="Automática pelo cargo">`;
+      }
       return `<label>${rotulo}${campo}</label>`;
     }).join('') +
     `<button class="btn">Salvar</button>${reg ? '<button type="button" class="alt" id="cancelar">Cancelar</button>' : ''}`;
+
+  if (tabela === 'team') {
+    const roleEl = $('editor').elements.namedItem('role');
+    const sortEl = $('editor').elements.namedItem('sort_order');
+    if (roleEl && sortEl) {
+      roleEl.onchange = () => {
+        sortEl.value = ordemDoCargo(roleEl.value);
+      };
+    }
+  }
   if (reg) $('cancelar').onclick = () => formulario();
 }
 
 async function listar() {
   const atual = tabela;
-  const dados = checar(await db.from(atual).select('*').order('id', { ascending: false }));
+  let query = db.from(atual).select('*');
+  if (atual === 'team') {
+    query = query.order('sort_order', { ascending: true, nullsFirst: false }).order('id', { ascending: true });
+  } else {
+    query = query.order('id', { ascending: false });
+  }
+  const dados = checar(await query);
   if (atual !== tabela) return;
+  registrosAtuais = dados;
+
+  if (atual === 'team') {
+    formulario(editando);
+  }
+
   $('registros').innerHTML = dados.map(r =>
     `<li>${esc(r.title || r.name)}${r.role ? ' (' + esc(r.role) + (r.aprovado === false ? ', pendente' : '') + ')' : ''} <button type="button" data-editar="${r.id}">Editar</button> <button type="button" class="alt" data-excluir="${r.id}">Excluir</button></li>`
   ).join('') || '<li>Nenhum registro. Use o formulário acima.</li>';
@@ -74,8 +137,9 @@ async function listar() {
       if (!apagados.length) throw new Error('Nada foi excluído. Verifique as políticas RLS.');
       await removerArquivos([reg.image_url, reg.file_url, reg.photo_url]);
       status('Registro excluído.');
-      formulario();
+      editando = null;
       await listar();
+      formulario();
     });
   };
 }
@@ -93,6 +157,8 @@ async function removerArquivos(urls) {
 
 function abrir(nova) {
   tabela = nova;
+  registrosAtuais = [];
+  editando = null;
   $('abas').innerHTML = Object.entries(TABELAS).map(([k, t]) =>
     `<button type="button" data-aba="${k}" aria-pressed="${k === tabela}">${t.nome}</button>`).join('');
   $('registros').innerHTML = '';
@@ -108,6 +174,14 @@ $('editor').addEventListener('submit', () => tentar(async () => {
   const botao = $('editor').querySelector('.btn');
   const atual = tabela, reg = editando, novos = [], antigos = [], linha = {};
   if (atual === 'profiles' && !reg) throw new Error('Crie usuários em Authentication > Users no Supabase; aqui só se altera o perfil.');
+
+  if (atual === 'team') {
+    const cargoEscolhido = $('editor').elements.namedItem('role').value.trim();
+    if (!cargoEscolhido) throw new Error('Selecione um cargo.');
+    const ocupados = cargosOcupados(reg?.id);
+    if (ocupados.has(cargoEscolhido)) throw new Error('Este cargo já está ocupado por outro membro.');
+  }
+
   botao.disabled = true;
   status('Salvando…');
   try {
@@ -119,6 +193,9 @@ $('editor').addEventListener('submit', () => tentar(async () => {
         novos.push(linha[k]);
         antigos.push(reg?.[k]);
       }
+    }
+    if (atual === 'team' && linha.role) {
+      linha.sort_order = ordemDoCargo(linha.role);
     }
     const q = reg ? db.from(atual).update(linha).eq('id', reg.id) : db.from(atual).insert(linha);
     const salvos = checar(await q.select());
@@ -194,7 +271,7 @@ $('custom').addEventListener('submit', e => {
   tentar(() => salvarDisp(db.from('availability_official').insert({ member_name: f.n.value.trim(), team: f.t.value, grid: {} })));
 });
 
-// ---- Membros, aprovação e avisos (e-mail em cópia oculta e links de WhatsApp) ----
+// ---- Membros, aprovação e avisos (Edge Function + cópia oculta + WhatsApp) ----
 const CUSTOM = { disp: renderDisp, com: renderCom };
 let det = [], tpl = {};
 const tel = p => {
@@ -241,12 +318,18 @@ async function renderCom() {
   });
 
   $('custom').innerHTML = `<h2>Cadastros aguardando aprovação (${pend.length})</h2>` +
-    (pend.map(p => { const x = det.find(y => y.user_id === p.id) || {}; return `<div class="card"><strong>${esc(x.full_name || p.name)}</strong> · ${esc(x.email)} · ${esc(x.phone)} · ${esc(x.course)} ${esc(x.period)} · ${esc(x.team)}<br><button type="button" data-apm="${p.id}">Aprovar</button></div>`; }).join('') || '<p>Nenhum cadastro pendente.</p>') +
+    (pend.map(p => { const x = dt.find(y => y.user_id === p.id) || {}; return `<div class="card"><strong>${esc(x.full_name || p.name)}</strong> · ${esc(x.email)} · ${esc(x.phone)} · ${esc(x.course)} ${esc(x.period)} · ${esc(x.team)}<br><button type="button" data-apm="${p.id}">Aprovar</button></div>`; }).join('') || '<p>Nenhum cadastro pendente.</p>') +
     `<h2>Enviar aviso</h2>
     <div class="barra"><select id="aud" aria-label="Público"><option>Todos</option>${EQUIPES.map(t => `<option>${t}</option>`).join('')}</select>
     <button type="button" class="alt" data-tpl="reuniao">Próxima reunião</button><button type="button" class="alt" data-tpl="evento">Próximo evento</button><button type="button" class="alt" data-tpl="tarefas">Atividades com prazo</button></div>
+    <input id="assunto" value="Aviso da LARC UFPE" placeholder="Assunto do e-mail" aria-label="Assunto do e-mail" style="width:100%;margin-bottom:.5rem">
     <textarea id="txt" rows="5" style="width:100%" placeholder="Mensagem" aria-label="Mensagem"></textarea>
-    <div class="barra"><button type="button" data-gerar="1">Gerar e-mail e WhatsApp</button></div><div id="saida"></div>
+    <div class="barra">
+      <button type="button" id="btn-enviar-email" data-enviar-email="1">Enviar e-mails agora</button>
+      <button type="button" class="alt" data-gerar="1">Gerar links (e-mail / WhatsApp)</button>
+      <button type="button" class="alt" data-copiar-msg="1">Copiar mensagem</button>
+    </div>
+    <div id="saida"></div>
     <h2>Membros (${listaMembros.length})</h2><div style="overflow-x:auto"><table><tr><th>Nome</th><th>E-mail</th><th>Celular</th><th>Curso</th><th>Equipe</th><th>Avisos</th></tr>${listaMembros.map(x => `<tr><td>${esc(x.full_name)}</td><td>${esc(x.email)}</td><td>${esc(x.phone)}</td><td>${esc(x.course)} ${esc(x.period)}</td><td>${esc(x.team)}</td><td>${x.notify_email ? 'e-mail ' : ''}${x.notify_phone ? 'WhatsApp' : ''}</td></tr>`).join('')}</table></div>`;
 }
 
@@ -254,15 +337,45 @@ $('custom').addEventListener('click', e => {
   const d = e.target.dataset;
   if (d.apm) tentar(async () => { checar(await db.from('profiles').update({ aprovado: true }).eq('id', d.apm).select()); await renderCom(); status('Membro aprovado.'); });
   if (d.tpl) $('txt').value = tpl[d.tpl] || 'Nada agendado para este item.';
+  if (d.copiarMsg) {
+    const txt = $('txt').value.trim();
+    if (!txt) { status('Escreva a mensagem antes de copiar.', true); return; }
+    tentar(async () => {
+      await navigator.clipboard.writeText(txt);
+      status('Mensagem copiada.');
+    });
+  }
+  if (d.enviarEmail) {
+    const txt = $('txt').value.trim();
+    const assunto = ($('assunto').value || 'Aviso da LARC UFPE').trim();
+    const team = $('aud').value;
+    if (!txt) { status('Escreva a mensagem antes de enviar.', true); return; }
+    tentar(async () => {
+      const btn = $('btn-enviar-email');
+      btn.disabled = true;
+      status('Enviando e-mails…');
+      try {
+        const { data, error } = await db.functions.invoke('enviar-aviso', {
+          body: { subject: assunto, message: txt, team }
+        });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+        status(`E-mail enviado com sucesso para ${data.count} membro(s).`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
   if (d.gerar) {
     const txt = $('txt').value.trim();
+    const assuntoRaw = ($('assunto').value || 'Aviso da LARC UFPE').trim();
     if (!txt) { status('Escreva a mensagem antes de gerar.', true); return; }
     const alvo = det.filter(x => $('aud').value === 'Todos' || (x.team || '').toLowerCase() === $('aud').value.toLowerCase());
     const em = alvo.filter(x => x.notify_email && emailValido(x.email));
     const wa = alvo.filter(x => x.notify_phone && tel(x.phone));
     const semCanal = alvo.filter(x => !(x.notify_email && emailValido(x.email)) && !(x.notify_phone && tel(x.phone)));
     const bcc = encodeURIComponent(em.map(x => x.email.trim()).join(','));
-    const assunto = encodeURIComponent('Aviso da LARC UFPE');
+    const assunto = encodeURIComponent(assuntoRaw);
     const corpo = encodeURIComponent(txt);
     $('saida').innerHTML = `<div class="card"><p>${em.length} de ${alvo.length} aptos para e-mail; ${wa.length} de ${alvo.length} aptos para WhatsApp.</p>` +
       (em.length ? `<div class="barra"><a class="btn" href="mailto:?bcc=${bcc}&subject=${assunto}&body=${corpo}">Abrir e-mail para ${em.length} pessoas (cópia oculta)</a><button type="button" class="alt" id="copiar-bcc">Copiar e-mails</button></div>` : '<p>Nenhum membro apto para envio por e-mail neste filtro.</p>') +
