@@ -46,14 +46,6 @@ Object.entries(LINKS).forEach(([k, v]) => {
 });
 if (CONFIG.inscricaoUrl) $('inscricao').href = CONFIG.inscricaoUrl; else $('inscricao').hidden = true;
 
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const safeUrl = u => {
-  if (!u) return '';
-  const s = String(u).trim();
-  if (/^https?:\/\//i.test(s) || /^\.?\//i.test(s)) return s;
-  return '';
-};
-
 async function carregar(tabela, ordem, alvo, render) {
   const el = $(alvo);
   try {
