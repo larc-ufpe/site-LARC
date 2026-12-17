@@ -4,7 +4,6 @@ const CONFIG = {
   bucket: 'LIGA',
   inscricaoUrl: '' // link do formulário de inscrição
 };
-
 let db = null, configError = '';
 if (!window.supabase) configError = 'O SDK do Supabase não carregou. Verifique a conexão ou bloqueadores.';
 else if (!/^(eyJ|sb_publishable_)/.test(CONFIG.anonKey)) configError = 'Falta colar a chave publishable (sb_publishable_...) em config.js.';
