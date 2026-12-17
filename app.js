@@ -1,102 +1,207 @@
 const $ = id => document.getElementById(id);
-// Preencha os links das redes (vazio = o link fica escondido)
-const LINKS = { instagram: '', github: 'https://github.com/larc-ufpe', linkedin: '', email: 'larc.ufpe@gmail.com' };
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const AREAS = ['Todas', 'Robótica', 'Controle', 'Automação'];
+const CATS = ['Congressos', 'Plantas Didáticas', 'Apresentações Internas'];
+let projetos = [], filtroArea = 'Todas', filtroBusca = '';
 
-// Navegação por páginas (#/projetos, #/selecao, #/documentos, #/eventos)
-const ROTAS = { '/projetos': 'projetos', '/selecao': 'selecao', '/documentos': 'documentos', '/eventos': 'eventos' };
-function rota() {
-  const p = ROTAS[location.hash.replace(/^#/, '')] || 'home';
-  document.querySelectorAll('.pagina').forEach(s => { s.hidden = s.dataset.p !== p; });
-  document.querySelectorAll('nav a[data-p]').forEach(a => a.setAttribute('aria-current', a.dataset.p === p ? 'page' : 'false'));
-  scrollTo(0, 0);
-}
-addEventListener('hashchange', rota);
-rota();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeUrl = u => {
+  if (!u) return '';
+  const s = String(u).trim();
+  if (/^https?:\/\//i.test(s) || /^\.?\//i.test(s)) return s;
+  return '';
+};
+const safeEmail = em => {
+  const s = String(em || '').trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s : '';
+};
 
-// Braço robótico de 2 elos (cinemática inversa)
-const L1 = 100, L2 = 90, B = { x: 200, y: 250 };
-function mover(x, y) {
-  const dx = x - B.x, dy = y - B.y;
-  const d = Math.min(L1 + L2, Math.max(L1 - L2, Math.hypot(dx, dy)));
-  const c = Math.max(-1, Math.min(1, (d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2)));
-  const q2 = (dx < 0 ? -1 : 1) * Math.acos(c);
-  const q1 = Math.atan2(dy, dx) - Math.atan2(L2 * Math.sin(q2), L1 + L2 * Math.cos(q2));
-  const c1 = { x: B.x + L1 * Math.cos(q1), y: B.y + L1 * Math.sin(q1) };
-  const p = { x: c1.x + L2 * Math.cos(q1 + q2), y: c1.y + L2 * Math.sin(q1 + q2) };
-  const set = (id, o) => Object.entries(o).forEach(([k, v]) => $(id).setAttribute(k, v));
-  set('elo1', { x1: B.x, y1: B.y, x2: c1.x, y2: c1.y });
-  set('elo2', { x1: c1.x, y1: c1.y, x2: p.x, y2: p.y });
-  set('cotovelo', { cx: c1.x, cy: c1.y });
-  set('ponta', { cx: p.x, cy: p.y });
-}
-mover(300, 130);
-$('braco').addEventListener('pointermove', e => {
-  const m = $('braco').getScreenCTM();
-  if (!m) return;
-  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-  mover(p.x, p.y);
-});
+function aplicarContatos() {
+  const ig = safeUrl(CONFIG?.instagram);
+  const li = safeUrl(CONFIG?.linkedin);
+  const gh = safeUrl(CONFIG?.github);
+  const em = safeEmail(CONFIG?.email);
 
-// Rodapé, inscrição
-$('ano').textContent = new Date().getFullYear();
-Object.entries(LINKS).forEach(([k, v]) => {
-  const a = $('ln-' + k);
-  if (v) a.href = k === 'email' ? 'mailto:' + v : v; else a.hidden = true;
-});
-if (CONFIG.inscricaoUrl) $('inscricao').href = CONFIG.inscricaoUrl; else $('inscricao').hidden = true;
-
-async function carregar(tabela, ordem, alvo, render) {
-  const el = $(alvo);
-  try {
-    if (!db) throw new Error(configError);
-    const { data, error } = await db.from(tabela).select('*').order(ordem);
-    if (error) throw error;
-    render(data, el);
-  } catch (e) {
-    console.error(tabela, e);
-    el.innerHTML = `<p class="erro">Erro ao carregar "${tabela}": ${esc(e.message)}</p>`;
+  if ($('ln-instagram')) {
+    if (ig) { $('ln-instagram').href = ig; $('ln-instagram').hidden = false; }
+    else $('ln-instagram').hidden = true;
+  }
+  if ($('ln-linkedin')) {
+    if (li) { $('ln-linkedin').href = li; $('ln-linkedin').hidden = false; }
+    else $('ln-linkedin').hidden = true;
+  }
+  if ($('ln-github')) {
+    if (gh) { $('ln-github').href = gh; $('ln-github').hidden = false; }
+    else $('ln-github').hidden = true;
+  }
+  if ($('ln-email')) {
+    if (em) { $('ln-email').href = `mailto:${em}`; $('ln-email').textContent = em; $('ln-email').hidden = false; }
+    else $('ln-email').hidden = true;
   }
 }
-const vazio = '<p>Nada publicado por enquanto.</p>';
-const abrir = (u, t) => safeUrl(u) ? `<a href="${safeUrl(u)}" target="_blank" rel="noopener">${t}</a>` : '';
 
-carregar('team', 'sort_order', 'lista-equipe', (d, el) => el.innerHTML = d.map(m =>
-  `<article><div class="foto">${safeUrl(m.photo_url) ? `<img src="${safeUrl(m.photo_url)}" alt="${esc(m.name)}" loading="lazy">` : esc((m.name || '?').trim()[0])}</div><h4>${esc(m.name)}</h4><p>${esc(m.role)}</p></article>`).join('') || vazio);
-
-// Projetos em pastas
-let projetos = [], cat = null, area = 'Todas';
-const ORDEM = ['Congressos', 'Plantas Didáticas', 'Apresentações Internas'];
-function mostrarProjetos() {
-  const cats = [...new Set(projetos.map(p => p.category || 'Outros'))].sort((a, b) => (ORDEM.indexOf(a) + 99) % 99 - (ORDEM.indexOf(b) + 99) % 99);
-  if (!cats.includes(cat)) cat = cats[0];
-  $('pilulas').innerHTML = cats.map(c => `<button aria-pressed="${c === cat}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
-  const l = projetos.filter(p => (p.category || 'Outros') === cat && (area === 'Todas' || p.area === area));
-  $('pastas').innerHTML = l.map(p => `<article class="pasta" tabindex="0" role="button" data-id="${p.id}">${safeUrl(p.image_url) ? `<img src="${safeUrl(p.image_url)}" alt="" loading="lazy">` : `<span class="sub">${esc(p.area)}</span>`}<h3>${esc(p.title)}</h3></article>`).join('') || vazio;
+function renderPilulas() {
+  if (!$('pilulas')) return;
+  $('pilulas').innerHTML = AREAS.map(a =>
+    `<button type="button" class="pilula ${a === filtroArea ? 'ativa' : ''}" data-area="${esc(a)}" aria-pressed="${a === filtroArea}">${esc(a)}</button>`
+  ).join('');
 }
-function abrirPasta(id) {
+
+function renderPastas() {
+  if (!$('pastas')) return;
+  const q = filtroBusca.trim().toLowerCase();
+  const itens = projetos.filter(p => {
+    const okArea = filtroArea === 'Todas' || (p.area || '').toLowerCase() === filtroArea.toLowerCase();
+    const okBusca = !q || `${p.title || ''} ${p.description || ''} ${p.area || ''} ${p.category || ''}`.toLowerCase().includes(q);
+    return okArea && okBusca;
+  });
+
+  $('pastas').innerHTML = CATS.map(cat => {
+    const lista = itens.filter(p => (p.category || 'Congressos') === cat);
+    return `<section class="pasta">
+      <h3>${esc(cat)} (${lista.length})</h3>
+      ${lista.length ? `<div class="grade-cards">${lista.map(p => {
+        const img = safeUrl(p.image_url);
+        return `<article class="card-projeto" data-proj-id="${esc(p.id)}" tabindex="0" role="button" aria-label="Ver detalhes de ${esc(p.title)}">
+          ${img ? `<div class="thumb" style="background-image:url('${esc(img)}')"></div>` : '<div class="thumb sem-img"></div>'}
+          <div class="corpo">
+            <span class="badge">${esc(p.area || 'Geral')}</span>
+            <h4>${esc(p.title)}</h4>
+            <p>${esc(p.description || '')}</p>
+          </div>
+        </article>`;
+      }).join('')}</div>` : '<p class="vazio">Nenhum item nesta categoria.</p>'}
+    </section>`;
+  }).join('');
+}
+
+function abrirModalProjeto(id) {
   const p = projetos.find(x => String(x.id) === String(id));
-  if (!p) return;
-  $('modal-corpo').innerHTML = `<h3>${esc(p.title)}</h3>${safeUrl(p.image_url) ? `<img src="${safeUrl(p.image_url)}" alt="${esc(p.title)}">` : ''}<p>${esc(p.description)}</p>
-  <div class="acoes">${safeUrl(p.link_url) ? `<a class="btn" href="${safeUrl(p.link_url)}" target="_blank" rel="noopener">Abrir link</a>` : ''}${safeUrl(p.file_url) ? `<a class="btn sec" href="${safeUrl(p.file_url)}" target="_blank" rel="noopener">Baixar documento</a>` : ''}</div>`;
-  $('modal').showModal();
+  if (!p || !$('modal') || !$('modal-corpo')) return;
+  const img = safeUrl(p.image_url);
+  const link = safeUrl(p.link_url);
+  const doc = safeUrl(p.file_url);
+  $('modal-corpo').innerHTML = `
+    ${img ? `<img src="${esc(img)}" alt="${esc(p.title)}" class="modal-img">` : ''}
+    <span class="badge">${esc(p.area || 'Geral')} · ${esc(p.category || '')}</span>
+    <h3>${esc(p.title)}</h3>
+    <p>${esc(p.description || '')}</p>
+    <div class="barra">
+      ${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Abrir link externo</a>` : ''}
+      ${doc ? `<a class="btn alt" href="${esc(doc)}" target="_blank" rel="noopener" download>Baixar documento</a>` : ''}
+    </div>`;
+  $('modal').hidden = false;
 }
-carregar('projects', 'id', 'pastas', d => { projetos = d; mostrarProjetos(); });
-$('pilulas').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { cat = b.dataset.cat; mostrarProjetos(); } });
-$('area').addEventListener('change', e => { area = e.target.value; mostrarProjetos(); });
-$('pastas').addEventListener('click', e => { const c = e.target.closest('.pasta'); if (c) abrirPasta(c.dataset.id); });
-$('pastas').addEventListener('keydown', e => { const c = e.target.closest('.pasta'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrirPasta(c.dataset.id); } });
-$('modal').addEventListener('click', e => { if (e.target === $('modal') || e.target.closest('.fechar')) $('modal').close(); });
 
-carregar('documents', 'title', 'lista-documentos', (d, el) => el.innerHTML = d.length ? d.map(x =>
-  `<div class="linha"><span>${esc(x.title)}${x.description ? `<small>${esc(x.description)}</small>` : ''}</span><span>${abrir(x.file_url, /\.pdf($|\?)/i.test(x.file_url || '') ? 'PDF' : 'Abrir')}</span></div>`).join('') : `<div class="linha">${vazio}</div>`);
+function renderEventos(ev = []) {
+  if (!$('lista-eventos')) return;
+  $('lista-eventos').innerHTML = ev.length ? ev.map(e => `
+    <article class="card">
+      <strong>${esc(e.title)}</strong>
+      ${e.event_date ? `<small> · ${esc(e.event_date)}</small>` : ''}
+      ${e.location ? `<small> · ${esc(e.location)}</small>` : ''}
+      ${e.description ? `<p>${esc(e.description)}</p>` : ''}
+    </article>
+  `).join('') : '<p class="vazio">Nenhum evento cadastrado no momento.</p>';
+}
 
-carregar('events', 'event_date', 'lista-eventos', (d, el) => {
-  const hoje = new Date().toLocaleDateString('sv');
-  const futuros = d.filter(x => !x.event_date || String(x.event_date) >= hoje), passados = d.filter(x => x.event_date && String(x.event_date) < hoje);
-  el.innerHTML = [...futuros, ...passados].map(x => {
-    const [, m, dia] = String(x.event_date || '').slice(0, 10).split('-');
-    const passou = x.event_date && String(x.event_date) < hoje;
-    return `<article class="ev ${passou ? 'passado' : ''}"><div class="dia">${dia || '--'}<span class="mes">${m ? MESES[+m - 1] : ''}</span></div><div><strong>${esc(x.title)}</strong>${esc([x.description, x.location].filter(Boolean).join(', '))}</div></article>`;
-  }).join('') || vazio;
-});
+function renderDocumentos(docs = []) {
+  if (!$('lista-documentos')) return;
+  $('lista-documentos').innerHTML = docs.length ? docs.map(d => {
+    const url = safeUrl(d.file_url);
+    return `<article class="card">
+      <strong>${esc(d.title)}</strong>
+      ${d.description ? `<p>${esc(d.description)}</p>` : ''}
+      ${url ? `<a class="btn alt" href="${esc(url)}" target="_blank" rel="noopener">Abrir PDF</a>` : ''}
+    </article>`;
+  }).join('') : '<p class="vazio">Nenhum documento público disponível.</p>';
+}
+
+function renderEquipe(team = []) {
+  if (!$('lista-direcao')) return;
+  const ordenados = [...team].sort((a, b) => (a.sort_order ?? 999) - (b.sort_order ?? 999) || Number(a.id) - Number(b.id));
+  $('lista-direcao').innerHTML = ordenados.length ? ordenados.map(m => {
+    const foto = safeUrl(m.photo_url);
+    return `<article class="membro-card">
+      ${foto ? `<img src="${esc(foto)}" alt="${esc(m.name)}" class="foto-membro">` : '<div class="foto-membro sem-img"></div>'}
+      <strong>${esc(m.name)}</strong>
+      <span>${esc(m.role || '')}</span>
+    </article>`;
+  }).join('') : '<p class="vazio">Direção ainda não cadastrada.</p>';
+}
+
+async function carregarTudo() {
+  aplicarContatos();
+  renderPilulas();
+  renderPastas();
+  renderEventos([]);
+  renderDocumentos([]);
+  renderEquipe([]);
+
+  if (!db) {
+    console.warn(configError);
+    return;
+  }
+
+  const [resProj, resEv, resDocs, resTeam] = await Promise.allSettled([
+    db.from('projects').select('*').order('id', { ascending: false }),
+    db.from('events').select('*').order('event_date', { ascending: true }),
+    db.from('documents').select('*').order('id', { ascending: false }),
+    db.from('team').select('*')
+  ]);
+
+  if (resProj.status === 'fulfilled' && !resProj.value.error) {
+    projetos = resProj.value.data || [];
+    renderPastas();
+  }
+  if (resEv.status === 'fulfilled' && !resEv.value.error) {
+    renderEventos(resEv.value.data || []);
+  }
+  if (resDocs.status === 'fulfilled' && !resDocs.value.error) {
+    const docsPublicos = (resDocs.value.data || []).filter(d => (d.audience || 'publico') === 'publico');
+    renderDocumentos(docsPublicos);
+  }
+  if (resTeam.status === 'fulfilled' && !resTeam.value.error) {
+    renderEquipe(resTeam.value.data || []);
+  }
+}
+
+if ($('pilulas')) {
+  $('pilulas').addEventListener('click', e => {
+    const btn = e.target.closest('[data-area]');
+    if (!btn) return;
+    filtroArea = btn.dataset.area;
+    renderPilulas();
+    renderPastas();
+  });
+}
+
+if ($('busca-projetos')) {
+  $('busca-projetos').addEventListener('input', e => {
+    filtroBusca = e.target.value;
+    renderPastas();
+  });
+}
+
+if ($('pastas')) {
+  $('pastas').addEventListener('click', e => {
+    const card = e.target.closest('[data-proj-id]');
+    if (card) abrirModalProjeto(card.dataset.projId);
+  });
+  $('pastas').addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const card = e.target.closest('[data-proj-id]');
+      if (card) { e.preventDefault(); abrirModalProjeto(card.dataset.projId); }
+    }
+  });
+}
+
+if ($('modal-fechar')) {
+  $('modal-fechar').addEventListener('click', () => { $('modal').hidden = true; });
+}
+if ($('modal')) {
+  $('modal').addEventListener('click', e => {
+    if (e.target === $('modal')) $('modal').hidden = true;
+  });
+}
+
+carregarTudo();
