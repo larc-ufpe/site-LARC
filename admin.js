@@ -197,8 +197,16 @@ $('custom').addEventListener('submit', e => {
 // ---- Membros, aprovação e avisos (e-mail em cópia oculta e links de WhatsApp) ----
 const CUSTOM = { disp: renderDisp, com: renderCom };
 let det = [], tpl = {};
-const tel = p => { const x = (p || '').replace(/\D/g, ''); return x.length >= 10 && x.length <= 11 ? '55' + x : x; };
+const tel = p => {
+  const x = String(p || '').replace(/\D/g, '');
+  if (!x) return '';
+  if (x.startsWith('55') && (x.length === 12 || x.length === 13)) return x;
+  if (x.length === 10 || x.length === 11) return '55' + x;
+  return '';
+};
+const emailValido = em => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(em || '').trim());
 const fdata = d => new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
 async function renderCom() {
   const hoje = new Date().toLocaleDateString('sv');
   const [dt, pf, re, ev, ta] = (await Promise.all([
@@ -207,7 +215,10 @@ async function renderCom() {
     db.from('meetings').select('*').gte('scheduled_at', new Date().toISOString()).order('scheduled_at').limit(1),
     db.from('events').select('*').gte('event_date', hoje).order('event_date').limit(1),
     db.from('kanban_tasks').select('*').neq('status', 'concluido').not('due_date', 'is', null).order('due_date').limit(8)])).map(checar);
-  det = dt;
+
+  const aprovadosIds = new Set(pf.filter(p => p.aprovado === true || p.role === 'admin').map(p => p.id));
+  det = dt.filter(x => !x.user_id || aprovadosIds.has(x.user_id));
+
   tpl = {
     reuniao: re[0] ? `Reunião da LARC: ${re[0].title}, ${fdata(re[0].scheduled_at)}.${re[0].meet_url ? ' Link: ' + re[0].meet_url : ''}` : '',
     evento: ev[0] ? `Evento da LARC: ${ev[0].title}, ${ev[0].event_date}.${ev[0].location ? ' Local: ' + ev[0].location : ''}` : '',
@@ -228,6 +239,7 @@ async function renderCom() {
       notify_phone: !!x.notify_phone
     };
   });
+
   $('custom').innerHTML = `<h2>Cadastros aguardando aprovação (${pend.length})</h2>` +
     (pend.map(p => { const x = det.find(y => y.user_id === p.id) || {}; return `<div class="card"><strong>${esc(x.full_name || p.name)}</strong> · ${esc(x.email)} · ${esc(x.phone)} · ${esc(x.course)} ${esc(x.period)} · ${esc(x.team)}<br><button type="button" data-apm="${p.id}">Aprovar</button></div>`; }).join('') || '<p>Nenhum cadastro pendente.</p>') +
     `<h2>Enviar aviso</h2>
@@ -237,6 +249,7 @@ async function renderCom() {
     <div class="barra"><button type="button" data-gerar="1">Gerar e-mail e WhatsApp</button></div><div id="saida"></div>
     <h2>Membros (${listaMembros.length})</h2><div style="overflow-x:auto"><table><tr><th>Nome</th><th>E-mail</th><th>Celular</th><th>Curso</th><th>Equipe</th><th>Avisos</th></tr>${listaMembros.map(x => `<tr><td>${esc(x.full_name)}</td><td>${esc(x.email)}</td><td>${esc(x.phone)}</td><td>${esc(x.course)} ${esc(x.period)}</td><td>${esc(x.team)}</td><td>${x.notify_email ? 'e-mail ' : ''}${x.notify_phone ? 'WhatsApp' : ''}</td></tr>`).join('')}</table></div>`;
 }
+
 $('custom').addEventListener('click', e => {
   const d = e.target.dataset;
   if (d.apm) tentar(async () => { checar(await db.from('profiles').update({ aprovado: true }).eq('id', d.apm).select()); await renderCom(); status('Membro aprovado.'); });
@@ -244,10 +257,26 @@ $('custom').addEventListener('click', e => {
   if (d.gerar) {
     const txt = $('txt').value.trim();
     if (!txt) { status('Escreva a mensagem antes de gerar.', true); return; }
-    const alvo = det.filter(x => $('aud').value === 'Todos' || x.team === $('aud').value);
-    const em = alvo.filter(x => x.notify_email && x.email), wa = alvo.filter(x => x.notify_phone && tel(x.phone));
-    $('saida').innerHTML = `<p>${em.length} de ${alvo.length} aceitaram e-mail; ${wa.length} aceitaram WhatsApp.</p>` +
-      (em.length ? `<a class="btn" href="mailto:?bcc=${encodeURIComponent(em.map(x => x.email).join(','))}&subject=${encodeURIComponent('Aviso da LARC UFPE')}&body=${encodeURIComponent(txt)}">Abrir e-mail para ${em.length} pessoas (cópia oculta)</a>` : '') +
-      `<ul class="lista">${wa.map(x => `<li>${esc(x.full_name)} <a href="https://wa.me/${tel(x.phone)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Abrir no WhatsApp</a></li>`).join('')}</ul>`;
+    const alvo = det.filter(x => $('aud').value === 'Todos' || (x.team || '').toLowerCase() === $('aud').value.toLowerCase());
+    const em = alvo.filter(x => x.notify_email && emailValido(x.email));
+    const wa = alvo.filter(x => x.notify_phone && tel(x.phone));
+    const semCanal = alvo.filter(x => !(x.notify_email && emailValido(x.email)) && !(x.notify_phone && tel(x.phone)));
+    const bcc = encodeURIComponent(em.map(x => x.email.trim()).join(','));
+    const assunto = encodeURIComponent('Aviso da LARC UFPE');
+    const corpo = encodeURIComponent(txt);
+    $('saida').innerHTML = `<div class="card"><p>${em.length} de ${alvo.length} aptos para e-mail; ${wa.length} de ${alvo.length} aptos para WhatsApp.</p>` +
+      (em.length ? `<div class="barra"><a class="btn" href="mailto:?bcc=${bcc}&subject=${assunto}&body=${corpo}">Abrir e-mail para ${em.length} pessoas (cópia oculta)</a><button type="button" class="alt" id="copiar-bcc">Copiar e-mails</button></div>` : '<p>Nenhum membro apto para envio por e-mail neste filtro.</p>') +
+      (wa.length ? `<ul class="lista">${wa.map(x => {
+        const fone = tel(x.phone);
+        return `<li>${esc(x.full_name)} (${esc(fone)}) <a href="https://wa.me/${fone}?text=${corpo}" target="_blank" rel="noopener">Abrir no WhatsApp</a></li>`;
+      }).join('')}</ul>` : '<p>Nenhum membro apto para envio por WhatsApp neste filtro.</p>') +
+      (semCanal.length ? `<p><small>Sem canal válido no filtro atual: ${esc(semCanal.map(x => x.full_name || x.email || 'Sem nome').join(', '))}</small></p>` : '') +
+      `</div>`;
+    if ($('copiar-bcc')) {
+      $('copiar-bcc').onclick = () => tentar(async () => {
+        await navigator.clipboard.writeText(em.map(x => x.email.trim()).join(', '));
+        status('Lista de e-mails copiada.');
+      });
+    }
   }
 });
