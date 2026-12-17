@@ -10,5 +10,17 @@ else if (!/^(eyJ|sb_publishable_)/.test(CONFIG.anonKey)) configError = 'Falta co
 else db = window.supabase.createClient(CONFIG.url, CONFIG.anonKey);
 if (configError) console.error(configError);
 
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const safeUrl = u => /^https?:\/\//i.test(u || '') ? esc(u) : '';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
+
+const safeUrl = u => {
+  if (!u) return '';
+  const s = String(u).trim();
+  if (/^https?:\/\//i.test(s) || /^(\.\/|\/)/.test(s)) return s;
+  return '';
+};
