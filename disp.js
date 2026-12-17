@@ -10,7 +10,7 @@ function painelDisp(rows) {
   return `<div style="overflow-x:auto"><table class="heat"><tr><th>Horário</th>${DIAS.map(d => `<th>${d}</th>`).join('')}</tr>${
     SLOTS.map(s => `<tr><th>${s}</th>${DIAS.map(d => {
       const l = nomes(d, s), a = l.length / mx;
-      return `<td class="cel" style="--a:${(a * .9).toFixed(2)};color:${a > .75 ? '#fff' : 'var(--titulo)'}" title="${esc(l.map(r => r.member_name).join(', '))}">${l.length}</td>`;
+      return `<td class="cel" style="--a:${(a * .9).toFixed(2)}" title="${esc(l.map(r => r.member_name).join(', '))}"><span>${l.length}</span></td>`;
     }).join('')}</tr>`).join('')}</table></div>`;
 }
 function consultaDisp() {

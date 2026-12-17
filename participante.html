@@ -22,10 +22,10 @@ a{color:var(--destaque)}
 #busca{flex:1;max-width:26rem;margin:0 auto}
 #rail{background:var(--faixa);display:flex;flex-direction:column;border-right:1px solid var(--aco);overflow-y:auto}
 #rail a{display:grid;justify-items:center;gap:2px;padding:.7rem 0;font-size:11px;text-decoration:none;color:var(--gelo);border-left:3px solid transparent}
-#rail a.on{color:#fff;background:var(--botao);border-color:var(--botao)}
+#rail a.on{color:var(--botao-t);background:var(--botao);border-color:var(--botao)}
 #rail svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
 main{overflow:auto;padding:1.25rem}
-#aviso{position:fixed;bottom:0;left:0;right:0;margin:0;padding:.5rem 1rem;background:var(--marinho);border-top:1px solid var(--aco);z-index:5}
+#aviso{position:fixed;bottom:0;left:0;right:0;margin:0;padding:.5rem 4rem .5rem 1rem;background:var(--marinho);border-top:1px solid var(--aco);z-index:5}
 #aviso:empty{display:none}
 .erro,.atraso{color:var(--erro)}
 input,select,textarea,button,.btn{font:inherit;padding:.4rem .6rem;border-radius:4px;border:1px solid var(--aco);background:var(--marinho);color:var(--titulo)}
@@ -42,7 +42,7 @@ td,th{padding:.3rem .4rem}
 .entrada form{display:grid;gap:.7rem}
 label{display:grid;gap:.2rem}
 :focus-visible{outline:2px solid var(--titulo);outline-offset:2px}
-@media(max-width:700px){#app{grid-template:56px 1fr 64px/1fr}#top{grid-column:1}#rail{grid-row:3;flex-direction:row;border-top:1px solid var(--aco);border-right:0}#rail a{flex:1;border-left:0;border-top:3px solid transparent;font-size:10px}#rail a.on{border-color:var(--botao)}.nome{display:none}#aviso{bottom:64px}}
+@media(max-width:700px){#app{grid-template:56px 1fr 64px/1fr}#top{grid-column:1}#rail{grid-row:3;flex-direction:row;border-top:1px solid var(--aco);border-right:0}#rail a{flex:1;border-left:0;border-top:3px solid transparent;font-size:10px}#rail a.on{border-color:var(--botao)}.nome{display:none}#aviso{bottom:64px}#tema{bottom:78px}}
 .okgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem;align-items:start}
 .mod{margin:0}
 .atv{display:grid;grid-template-columns:1fr 4.5rem 4.5rem 3rem auto;gap:.4rem;align-items:center;padding:.4rem 0;border-bottom:1px solid var(--aco)}
@@ -54,7 +54,7 @@ label{display:grid;gap:.2rem}
 <body>
 <p id="aviso" role="status"></p>
 <div id="entrada" class="card entrada" hidden>
-<h1>Portal LARC UFPE</h1>
+<h1>Entrar</h1><p>Membros e diretoria usam o mesmo acesso: o sistema abre a área certa para o seu perfil.</p>
 <div class="barra"><button data-lt="login">Entrar</button><button class="alt" data-lt="cadastro">Criar cadastro</button></div>
 <form id="login" onsubmit="return false">
 <label>E-mail<input name="email" type="email" required autocomplete="username"></label>
@@ -74,7 +74,7 @@ label{display:grid;gap:.2rem}
 <img src="./logo.svg" alt="" width="32" height="32"><b>LARC UFPE</b>
 <input id="busca" type="search" placeholder="Buscar nesta página" aria-label="Buscar">
 <a id="meet" class="btn" target="_blank" rel="noopener">Google Meet</a>
-<button id="tema" class="alt" type="button">Modo claro</button>
+
 <a id="usuario" class="nome" href="#perfil" title="Meu cadastro"></a>
 <a id="adminlink" href="./admin.html" hidden>Admin</a>
 <button class="alt sair">Sair</button>
@@ -378,6 +378,7 @@ $('login').addEventListener('submit', () => tentar(async () => {
   ok(await db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value }));
   $('login').reset(); msg('');
   await iniciar();
+  if (eu && eu.role === 'admin') location.replace('./admin.html');
 }));
 tentar(iniciar);
 </script>

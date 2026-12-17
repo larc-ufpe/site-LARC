@@ -1,16 +1,20 @@
-:root{--fundo:#262624;--marinho:#30302e;--aco:#4a4944;--faixa:#1f1e1d;--gelo:#c2c0b6;--destaque:#a4bdd3;--botao:#1747a6;--botao-t:#fff;--titulo:#faf9f5;--erro:#ff9b8f;--heat:23,71,166;color-scheme:dark}
-[data-tema=claro]{--fundo:#f7f8fa;--marinho:#fff;--aco:#c3c9d2;--faixa:#eceff3;--gelo:#2b3440;--destaque:#052865;--botao:#36677f;--botao-t:#fff;--titulo:#0f1722;--erro:#b3261e;--heat:54,103,127;color-scheme:light}
+:root{--fundo:#031a3d;--marinho:#052865;--aco:#36677f;--faixa:#02142f;--gelo:#a4bdd3;--destaque:#7fb0cc;--titulo:#fff;--botao:#fff;--botao-t:#052865;--erro:#ffb4a9;--heat:127,176,204;--grade:rgba(127,176,204,.07);color-scheme:dark}
+[data-tema=claro]{--fundo:#f7f8fa;--marinho:#fff;--aco:#c3c9d2;--faixa:#eceff3;--gelo:#2b3440;--destaque:#052865;--titulo:#0f1722;--botao:#36677f;--botao-t:#fff;--erro:#b3261e;--heat:54,103,127;--grade:rgba(5,40,101,.06);color-scheme:light}
 .barra{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 table{width:100%;border-collapse:collapse}
 td,th{padding:.4rem;border-bottom:1px solid var(--aco);text-align:left}
 .heat{max-width:48rem}
 .cel{text-align:center;background:rgba(var(--heat),var(--a))}
+.cel span{display:inline-block;min-width:1.7rem;padding:0 .3rem;border-radius:4px;background:var(--marinho);color:var(--titulo)}
 .tg{max-width:48rem}
 .tg td{padding:2px}
 .tg button{width:100%;height:2.4rem;background:transparent;border:1px solid var(--aco)}
 .tg button.eu{background:var(--botao);border-color:var(--botao)}
-.tg button.eu::after{content:'✓';color:#fff}
+.tg button.eu::after{content:'✓';color:var(--botao-t)}
 input[type=checkbox]{width:auto}
 details{border-bottom:1px solid var(--aco);padding:.2rem 0}
 summary{cursor:pointer;padding:.5rem 0;font-weight:600;color:var(--titulo)}
 .chk{display:flex;gap:.5rem;align-items:center}
+#tema{position:fixed;right:14px;bottom:14px;z-index:20;width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--marinho);color:var(--gelo);border:1px solid var(--aco);cursor:pointer;opacity:.9}
+#tema:hover{opacity:1}
+#tema svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
