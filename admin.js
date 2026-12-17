@@ -1,12 +1,12 @@
 const $ = id => document.getElementById(id);
 
 const CARGOS_DIRECAO = [
-  'I. Presidente(a)',
-  'II. Vice-Presidente(a)',
-  'III. Secretário(a)',
-  'IV. Diretor(a) de Marketing e Comunicação',
-  'V. Diretor(a) de Pesquisa',
-  'VI. Diretor(a) de Extensão'
+  'Presidente(a)',
+  'Vice-Presidente(a)',
+  'Secretário(a)',
+  'Diretor(a) de Marketing e Comunicação',
+  'Diretor(a) de Pesquisa',
+  'Diretor(a) de Extensão'
 ];
 
 // [coluna, rótulo, tipo, opções ou formatos aceitos]
@@ -23,6 +23,10 @@ const TABELAS = {
   team: { nome: 'Direção', campos: [['name','Nome'],['role','Cargo','select', CARGOS_DIRECAO],['sort_order','Ordem','number'],['photo_url','Foto','file','image/*']] }
 };
 let tabela = 'projects', editando = null, registrosAtuais = [];
+
+// Estado do ajuste de foto (Direção)
+const CROP_SIZE = 240;
+let cropState = null;
 
 function status(msg, erro) {
   $('status').textContent = msg;
@@ -67,8 +71,123 @@ function ordemDoCargo(cargo) {
   return idx >= 0 ? idx + 1 : '';
 }
 
+function desenharCrop() {
+  const canvas = $('crop-canvas');
+  if (!canvas || !cropState) return;
+  const ctx = canvas.getContext('2d');
+  const { img, scale, baseScale, x, y } = cropState;
+  const totalScale = baseScale * scale;
+  const dw = img.naturalWidth * totalScale;
+  const dh = img.naturalHeight * totalScale;
+  const maxX = Math.max(0, (dw - CROP_SIZE) / 2);
+  const maxY = Math.max(0, (dh - CROP_SIZE) / 2);
+  cropState.x = Math.max(-maxX, Math.min(maxX, x));
+  cropState.y = Math.max(-maxY, Math.min(maxY, y));
+  ctx.clearRect(0, 0, CROP_SIZE, CROP_SIZE);
+  ctx.drawImage(
+    img,
+    (CROP_SIZE - dw) / 2 + cropState.x,
+    (CROP_SIZE - dh) / 2 + cropState.y,
+    dw,
+    dh
+  );
+}
+
+function gerarBlobCrop(saida = 600) {
+  return new Promise((resolve, reject) => {
+    if (!cropState) { resolve(null); return; }
+    const c = document.createElement('canvas');
+    c.width = saida;
+    c.height = saida;
+    const ctx = c.getContext('2d');
+    const fator = saida / CROP_SIZE;
+    const { img, baseScale, scale, x, y } = cropState;
+    const totalScale = baseScale * scale * fator;
+    const dw = img.naturalWidth * totalScale;
+    const dh = img.naturalHeight * totalScale;
+    ctx.drawImage(
+      img,
+      (saida - dw) / 2 + x * fator,
+      (saida - dh) / 2 + y * fator,
+      dw,
+      dh
+    );
+    c.toBlob(blob => {
+      if (!blob) return reject(new Error('Não foi possível gerar a imagem recortada.'));
+      resolve(new File([blob], (cropState.nome || 'foto').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
+    }, 'image/jpeg', 0.9);
+  });
+}
+
+function iniciarCropper() {
+  const fileEl = $('editor').elements.namedItem('photo_url');
+  const box = $('crop-box');
+  const canvas = $('crop-canvas');
+  const zoomEl = $('crop-zoom');
+  const resetEl = $('crop-reset');
+  if (!fileEl || !box || !canvas || !zoomEl || !resetEl) return;
+
+  cropState = null;
+  let arrastando = false, startX = 0, startY = 0, origX = 0, origY = 0;
+
+  fileEl.onchange = () => {
+    const file = fileEl.files[0];
+    if (!file) { cropState = null; box.hidden = true; return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const baseScale = Math.max(CROP_SIZE / img.naturalWidth, CROP_SIZE / img.naturalHeight);
+        cropState = { img, baseScale, scale: 1, x: 0, y: 0, nome: file.name };
+        zoomEl.value = '1';
+        box.hidden = false;
+        desenharCrop();
+      };
+      img.onerror = () => status('Não foi possível carregar a imagem selecionada.', true);
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  zoomEl.oninput = () => {
+    if (!cropState) return;
+    cropState.scale = parseFloat(zoomEl.value) || 1;
+    desenharCrop();
+  };
+
+  resetEl.onclick = () => {
+    if (!cropState) return;
+    cropState.scale = 1;
+    cropState.x = 0;
+    cropState.y = 0;
+    zoomEl.value = '1';
+    desenharCrop();
+  };
+
+  canvas.onpointerdown = e => {
+    if (!cropState) return;
+    arrastando = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    origX = cropState.x;
+    origY = cropState.y;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = 'grabbing';
+  };
+  canvas.onpointermove = e => {
+    if (!arrastando || !cropState) return;
+    cropState.x = origX + (e.clientX - startX);
+    cropState.y = origY + (e.clientY - startY);
+    desenharCrop();
+  };
+  const parar = () => { arrastando = false; canvas.style.cursor = 'grab'; };
+  canvas.onpointerup = parar;
+  canvas.onpointercancel = parar;
+}
+
 function formulario(reg) {
   editando = reg || null;
+  cropState = null;
   const ocupados = cargosOcupados(reg?.id);
 
   $('editor').innerHTML = `<h2>${reg ? 'Editar registro' : 'Novo registro'}</h2>` +
@@ -88,7 +207,19 @@ function formulario(reg) {
           campo = `<select name="${k}">${op.map(o => `<option ${String(reg?.[k]) === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
         }
       }
-      if (tipo === 'file') campo = `<input name="${k}" type="file" accept="${op}">${v ? '<small>Já há um arquivo. Envie outro só para substituir.</small>' : ''}`;
+      if (tipo === 'file') {
+        campo = `<input name="${k}" type="file" accept="${op}">${v ? '<small>Já há um arquivo. Envie outro só para substituir.</small>' : ''}`;
+        if (tabela === 'team' && k === 'photo_url') {
+          campo += `<div id="crop-box" hidden style="margin-top:.75rem;padding:.75rem;border:1px solid var(--aco,#334e68);border-radius:8px;max-width:280px">
+            <small style="display:block;margin-bottom:.5rem">Arraste a foto para enquadrar e ajuste o zoom:</small>
+            <canvas id="crop-canvas" width="${CROP_SIZE}" height="${CROP_SIZE}" style="display:block;width:${CROP_SIZE}px;height:${CROP_SIZE}px;border-radius:10px;cursor:grab;touch-action:none;background:#0a192f"></canvas>
+            <label style="display:flex;align-items:center;gap:.5rem;margin-top:.6rem">Zoom
+              <input id="crop-zoom" type="range" min="1" max="3" step="0.05" value="1" style="flex:1">
+            </label>
+            <button type="button" class="alt" id="crop-reset" style="margin-top:.5rem">Centralizar</button>
+          </div>`;
+        }
+      }
       if (tabela === 'team' && k === 'sort_order') {
         const ordVal = reg?.sort_order ?? (reg?.role ? ordemDoCargo(reg.role) : '');
         campo = `<input name="${k}" type="number" value="${esc(ordVal)}" readonly placeholder="Automática pelo cargo">`;
@@ -105,6 +236,7 @@ function formulario(reg) {
         sortEl.value = ordemDoCargo(roleEl.value);
       };
     }
+    iniciarCropper();
   }
   if (reg) $('cancelar').onclick = () => formulario();
 }
@@ -159,6 +291,7 @@ function abrir(nova) {
   tabela = nova;
   registrosAtuais = [];
   editando = null;
+  cropState = null;
   $('abas').innerHTML = Object.entries(TABELAS).map(([k, t]) =>
     `<button type="button" data-aba="${k}" aria-pressed="${k === tabela}">${t.nome}</button>`).join('');
   $('registros').innerHTML = '';
@@ -189,7 +322,10 @@ $('editor').addEventListener('submit', () => tentar(async () => {
       const el = $('editor').elements.namedItem(k);
       if (tipo !== 'file') linha[k] = el.value.trim() || null;
       else if (el.files[0]) {
-        linha[k] = await enviar(el.files[0]);
+        const arquivo = (atual === 'team' && k === 'photo_url' && cropState)
+          ? await gerarBlobCrop(600)
+          : el.files[0];
+        linha[k] = await enviar(arquivo);
         novos.push(linha[k]);
         antigos.push(reg?.[k]);
       }
