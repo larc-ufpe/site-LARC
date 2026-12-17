@@ -30,13 +30,17 @@ async function tentar(acao) {
 const checar = ({ data, error }) => { if (error) throw error; return data; };
 
 async function sessao(s) {
-  if (s) {
-    const p = checar(await db.from('profiles').select('role').eq('id', s.user.id).maybeSingle());
-    if (p?.role !== 'admin') { location.replace('./participante.html'); return; }
+  if (!s) {
+    location.replace('./participante.html');
+    return;
   }
-  $('login').hidden = !!s;
-  $('painel').hidden = $('sair').hidden = !s;
-  if (s) abrir(tabela);
+  const p = checar(await db.from('profiles').select('role').eq('id', s.user.id).maybeSingle());
+  if (p?.role !== 'admin') {
+    location.replace('./participante.html');
+    return;
+  }
+  $('painel').hidden = $('sair').hidden = false;
+  abrir(tabela);
 }
 
 function formulario(reg) {
@@ -59,7 +63,7 @@ async function listar() {
   const dados = checar(await db.from(atual).select('*').order('id', { ascending: false }));
   if (atual !== tabela) return;
   $('registros').innerHTML = dados.map(r =>
-    `<li>${esc(r.title || r.name)}${r.role ? ' (' + esc(r.role) + (r.aprovado === false ? ', pendente' : '') + ')' : ''} <button data-editar="${r.id}">Editar</button> <button class="alt" data-excluir="${r.id}">Excluir</button></li>`
+    `<li>${esc(r.title || r.name)}${r.role ? ' (' + esc(r.role) + (r.aprovado === false ? ', pendente' : '') + ')' : ''} <button type="button" data-editar="${r.id}">Editar</button> <button type="button" class="alt" data-excluir="${r.id}">Excluir</button></li>`
   ).join('') || '<li>Nenhum registro. Use o formulário acima.</li>';
   $('registros').onclick = e => {
     const { editar, excluir } = e.target.dataset;
@@ -90,7 +94,7 @@ async function removerArquivos(urls) {
 function abrir(nova) {
   tabela = nova;
   $('abas').innerHTML = Object.entries(TABELAS).map(([k, t]) =>
-    `<button data-aba="${k}" aria-pressed="${k === tabela}">${t.nome}</button>`).join('');
+    `<button type="button" data-aba="${k}" aria-pressed="${k === tabela}">${t.nome}</button>`).join('');
   $('registros').innerHTML = '';
   $('custom').innerHTML = '';
   $('editor').hidden = !!TABELAS[nova].custom;
@@ -129,19 +133,10 @@ $('editor').addEventListener('submit', () => tentar(async () => {
   abrir(atual);
 }));
 
-$('login').addEventListener('submit', () => tentar(async () => {
-  status('Entrando…');
-  const f = $('login').elements;
-  const { session } = checar(await db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value }));
-  status('');
-  $('login').reset();
-  sessao(session);
-}));
 $('sair').onclick = () => tentar(async () => {
   const { error } = await db.auth.signOut();
   if (error) throw error;
-  sessao(null);
-  status('Você saiu.');
+  location.replace('./participante.html');
 });
 tentar(async () => sessao(checar(await db.auth.getSession()).session));
 
@@ -155,11 +150,11 @@ async function renderDisp() {
   disp = of;
   const eq = v => EQUIPES.map(t => `<option ${t === v ? 'selected' : ''}>${t}</option>`).join('');
   $('custom').innerHTML = `<h2>Solicitações pendentes (${subs.length})</h2>` +
-    (subs.map(s => `<div class="card"><strong>${esc(s.member_name)}</strong> (${esc(s.team)}) <small>${new Date(s.created_at).toLocaleString('pt-BR')}</small><p>${esc(resumoGrid(s.grid))}</p><button data-ap="${s.id}">Aprovar</button> <button class="alt" data-rj="${s.id}">Rejeitar</button></div>`).join('') || '<p>Nenhuma solicitação pendente.</p>') +
+    (subs.map(s => `<div class="card"><strong>${esc(s.member_name)}</strong> (${esc(s.team)}) <small>${new Date(s.created_at).toLocaleString('pt-BR')}</small><p>${esc(resumoGrid(s.grid))}</p><button type="button" data-ap="${s.id}">Aprovar</button> <button type="button" class="alt" data-rj="${s.id}">Rejeitar</button></div>`).join('') || '<p>Nenhuma solicitação pendente.</p>') +
     `<h2>Planilha oficial</h2>${painelDisp(of)}${consultaDisp()}
     <h3>Base de dados (editável)</h3>
     <form id="novo" class="barra"><input name="n" placeholder="Nome do membro" required aria-label="Nome"><select name="t" aria-label="Equipe">${eq()}</select><button>Adicionar membro</button></form>
-    <div style="overflow-x:auto"><table>${of.map(o => `<tr><th colspan="${SLOTS.length + 1}"><input value="${esc(o.member_name)}" data-nm="${o.id}" aria-label="Nome"> <select data-tm="${o.id}" aria-label="Equipe">${eq(o.team)}</select> <button class="alt" data-dm="${o.id}">Excluir</button></th></tr>
+    <div style="overflow-x:auto"><table>${of.map(o => `<tr><th colspan="${SLOTS.length + 1}"><input value="${esc(o.member_name)}" data-nm="${o.id}" aria-label="Nome"> <select data-tm="${o.id}" aria-label="Equipe">${eq(o.team)}</select> <button type="button" class="alt" data-dm="${o.id}">Excluir</button></th></tr>
     <tr><th>Dia</th>${SLOTS.map(s => `<th>${s}</th>`).join('')}</tr>${DIAS.map(d => `<tr><td>${d}</td>${SLOTS.map(s => `<td><input type="checkbox" data-g="${o.id}|${d}|${s}" ${o.grid?.[d + '|' + s] ? 'checked' : ''} aria-label="${esc(o.member_name)} ${d} ${s}"></td>`).join('')}</tr>`).join('')}`).join('')}</table></div>`;
 }
 async function salvarDisp(q) {
@@ -219,14 +214,28 @@ async function renderCom() {
     tarefas: ta.length ? 'Atividades com prazo próximo:\n' + ta.map(t => `- ${t.title} (${t.assignee || 'sem responsável'}, até ${t.due_date})`).join('\n') : ''
   };
   const pend = pf.filter(p => p.aprovado === false && p.role !== 'admin');
+  const aprovados = pf.filter(p => p.aprovado === true || p.role === 'admin');
+  const listaMembros = aprovados.map(p => {
+    const x = det.find(y => y.user_id === p.id) || {};
+    return {
+      full_name: x.full_name || p.name || '(Sem nome)',
+      email: x.email || '—',
+      phone: x.phone || '—',
+      course: x.course || '',
+      period: x.period || '',
+      team: x.team || '—',
+      notify_email: !!x.notify_email,
+      notify_phone: !!x.notify_phone
+    };
+  });
   $('custom').innerHTML = `<h2>Cadastros aguardando aprovação (${pend.length})</h2>` +
-    (pend.map(p => { const x = det.find(y => y.user_id === p.id) || {}; return `<div class="card"><strong>${esc(x.full_name || p.name)}</strong> · ${esc(x.email)} · ${esc(x.phone)} · ${esc(x.course)} ${esc(x.period)} · ${esc(x.team)}<br><button data-apm="${p.id}">Aprovar</button></div>`; }).join('') || '<p>Nenhum cadastro pendente.</p>') +
+    (pend.map(p => { const x = det.find(y => y.user_id === p.id) || {}; return `<div class="card"><strong>${esc(x.full_name || p.name)}</strong> · ${esc(x.email)} · ${esc(x.phone)} · ${esc(x.course)} ${esc(x.period)} · ${esc(x.team)}<br><button type="button" data-apm="${p.id}">Aprovar</button></div>`; }).join('') || '<p>Nenhum cadastro pendente.</p>') +
     `<h2>Enviar aviso</h2>
     <div class="barra"><select id="aud" aria-label="Público"><option>Todos</option>${EQUIPES.map(t => `<option>${t}</option>`).join('')}</select>
-    <button class="alt" data-tpl="reuniao">Próxima reunião</button><button class="alt" data-tpl="evento">Próximo evento</button><button class="alt" data-tpl="tarefas">Atividades com prazo</button></div>
+    <button type="button" class="alt" data-tpl="reuniao">Próxima reunião</button><button type="button" class="alt" data-tpl="evento">Próximo evento</button><button type="button" class="alt" data-tpl="tarefas">Atividades com prazo</button></div>
     <textarea id="txt" rows="5" style="width:100%" placeholder="Mensagem" aria-label="Mensagem"></textarea>
-    <div class="barra"><button data-gerar="1">Gerar e-mail e WhatsApp</button></div><div id="saida"></div>
-    <h2>Membros (${det.length})</h2><div style="overflow-x:auto"><table><tr><th>Nome</th><th>E-mail</th><th>Celular</th><th>Curso</th><th>Equipe</th><th>Avisos</th></tr>${det.map(x => `<tr><td>${esc(x.full_name)}</td><td>${esc(x.email)}</td><td>${esc(x.phone)}</td><td>${esc(x.course)} ${esc(x.period)}</td><td>${esc(x.team)}</td><td>${x.notify_email ? 'e-mail ' : ''}${x.notify_phone ? 'WhatsApp' : ''}</td></tr>`).join('')}</table></div>`;
+    <div class="barra"><button type="button" data-gerar="1">Gerar e-mail e WhatsApp</button></div><div id="saida"></div>
+    <h2>Membros (${listaMembros.length})</h2><div style="overflow-x:auto"><table><tr><th>Nome</th><th>E-mail</th><th>Celular</th><th>Curso</th><th>Equipe</th><th>Avisos</th></tr>${listaMembros.map(x => `<tr><td>${esc(x.full_name)}</td><td>${esc(x.email)}</td><td>${esc(x.phone)}</td><td>${esc(x.course)} ${esc(x.period)}</td><td>${esc(x.team)}</td><td>${x.notify_email ? 'e-mail ' : ''}${x.notify_phone ? 'WhatsApp' : ''}</td></tr>`).join('')}</table></div>`;
 }
 $('custom').addEventListener('click', e => {
   const d = e.target.dataset;
