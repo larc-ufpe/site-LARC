@@ -4,7 +4,7 @@
   if (typeof CONFIG === 'undefined' || !window.supabase || !/^(eyJ|sb_publishable_)/.test(CONFIG.anonKey)) return;
   try {
     db = window.supabase.createClient(CONFIG.url, CONFIG.anonKey, {
-      auth: { storage: window.sessionStorage, storageKey: 'larc-sessao', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+      auth: { storage: window.sessionStorage, storageKey: 'larc-sessao', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
   } catch (e) { console.error(e); }
 })();

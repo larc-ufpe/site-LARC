@@ -281,13 +281,19 @@ async function listar() {
   };
 }
 
-async function enviar(arquivo) {
+async function enviar(arquivo, privado = false) {
   const nome = arquivo.name.normalize('NFD').replace(/[^\w.-]+/g, '');
   const caminho = `${tabela}/${Date.now()}-${nome}`;
+  if (privado) {
+    checar(await db.storage.from('INTERNO').upload(caminho, arquivo));
+    return 'private:' + caminho;
+  }
   checar(await db.storage.from(CONFIG.bucket).upload(caminho, arquivo));
   return db.storage.from(CONFIG.bucket).getPublicUrl(caminho).data.publicUrl;
 }
 async function removerArquivos(urls) {
+  const privados = urls.filter(u => String(u || '').startsWith('private:')).map(u => u.slice(8));
+  if (privados.length) checar(await db.storage.from('INTERNO').remove(privados));
   const caminhos = urls.map(u => u?.split(`/object/public/${CONFIG.bucket}/`)[1]).filter(Boolean).map(decodeURIComponent);
   if (caminhos.length) checar(await db.storage.from(CONFIG.bucket).remove(caminhos));
 }
@@ -330,13 +336,17 @@ $('editor').addEventListener('submit', () => tentar(async () => {
         const arquivo = (atual === 'team' && k === 'photo_url' && cropState)
           ? await gerarBlobCrop(600)
           : el.files[0];
-        linha[k] = await enviar(arquivo);
+        linha[k] = await enviar(arquivo, atual === 'documents' && linha.audience === 'participante');
         novos.push(linha[k]);
         antigos.push(reg?.[k]);
       }
     }
     if (atual === 'team' && linha.role) {
       linha.sort_order = ordemDoCargo(linha.role);
+    }
+    if (atual === 'documents' && !linha.file_url && reg?.file_url) {
+      const eraPrivado = String(reg.file_url).startsWith('private:');
+      if (eraPrivado !== (linha.audience === 'participante')) throw new Error('Ao mudar a visibilidade do documento, envie o arquivo de novo.');
     }
     const q = reg ? db.from(atual).update(linha).eq('id', reg.id) : db.from(atual).insert(linha);
     const salvos = checar(await q.select());

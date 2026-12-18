@@ -57,6 +57,9 @@ label{display:grid;gap:.2rem}
 .atv .at{grid-column:1/-1}
 .atv input{width:100%;min-width:0}
 .cab{font-size:12px;padding-bottom:.2rem}
+.entrada-main .linkbtn{background:none;border:0;color:var(--destaque);padding:0;font-weight:400;text-decoration:underline;text-align:left;width:fit-content}
+.entrada-main input[type=checkbox]{padding:0;width:auto}
+.captcha:empty{display:none}
 </style>
 </head>
 <body>
@@ -75,9 +78,29 @@ label{display:grid;gap:.2rem}
     <form id="login" onsubmit="return false">
       <label>E-mail<input name="email" type="email" required autocomplete="username"></label>
       <label>Senha<input name="password" type="password" required autocomplete="current-password"></label>
+      <div id="cap-login" class="captcha"></div>
       <button>Entrar</button>
+      <button type="button" class="linkbtn" data-lt="esqueci">Esqueci minha senha</button>
     </form>
     <form id="cadastro" hidden onsubmit="return false"></form>
+    <form id="esqueci" hidden onsubmit="return false">
+      <p>Informe o e-mail do cadastro. Se ele existir, enviaremos um link para criar uma nova senha.</p>
+      <label>E-mail<input name="email" type="email" required autocomplete="email"></label>
+      <div id="cap-esqueci" class="captcha"></div>
+      <button>Enviar link</button>
+      <button type="button" class="linkbtn" data-lt="login">Voltar para o login</button>
+    </form>
+  </main>
+</div>
+<div id="nova" class="entrada-wrap" hidden>
+  <header class="entrada-top"><a class="brand" href="./index.html"><img src="./logo.svg" alt="" width="32" height="32"> LARC UFPE</a></header>
+  <main class="entrada-main">
+    <h1>Nova senha</h1>
+    <form id="novaf" onsubmit="return false">
+      <label>Nova senha (mínimo 8 caracteres)<input name="s1" type="password" required minlength="8" autocomplete="new-password"></label>
+      <label>Repita a nova senha<input name="s2" type="password" required minlength="8" autocomplete="new-password"></label>
+      <button>Salvar nova senha</button>
+    </form>
   </main>
 </div>
 <div id="pendente" class="card pendente-box" hidden>
@@ -138,11 +161,42 @@ const camposCad = (v = {}) => `
 <label class="chk"><input type="checkbox" name="notify_phone" ${v.notify_phone ? 'checked' : ''}> Aceito receber avisos por celular (WhatsApp)</label>
 <small>Seus dados ficam visíveis só para você e para a diretoria e servem apenas para a gestão da liga.</small>`;
 
+const VERSAO_POLITICA = '2026-12';
+const CAPTCHA = (typeof CONFIG !== 'undefined' && CONFIG.captchaSiteKey) || '';
+const widgets = {};
+let recuperando = false;
+const pode = o => eu && (eu.role === 'admin' || o.created_by === eu.id);
+function montarCaptcha(id) {
+  if (!CAPTCHA || widgets[id] !== undefined) return;
+  const render = () => { const el = $(id); if (el && widgets[id] === undefined) widgets[id] = window.turnstile.render(el, { sitekey: CAPTCHA, theme: 'auto' }); };
+  if (window.turnstile) { render(); return; }
+  if (!document.getElementById('cf-ts')) {
+    const s = document.createElement('script');
+    s.id = 'cf-ts'; s.async = true; s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    document.head.appendChild(s);
+  }
+  const t = setInterval(() => { if (window.turnstile) { clearInterval(t); render(); } }, 200);
+}
+function tokenCaptcha(id) {
+  if (!CAPTCHA) return undefined;
+  const tk = widgets[id] !== undefined ? window.turnstile.getResponse(widgets[id]) : '';
+  if (!tk) throw new Error('Confirme a verificação de segurança antes de continuar.');
+  return tk;
+}
+async function comCaptcha(id, fn) {
+  try { return await fn(tokenCaptcha(id)); }
+  finally { if (CAPTCHA && widgets[id] !== undefined) window.turnstile.reset(widgets[id]); }
+}
+function fluxo(nome) {
+  ['login', 'cadastro', 'esqueci'].forEach(id => { $(id).hidden = id !== nome; });
+  document.querySelectorAll('.entrada-main .barra [data-lt]').forEach(x => x.classList.toggle('alt', x.dataset.lt !== (nome === 'esqueci' ? 'login' : nome)));
+  montarCaptcha('cap-' + nome);
+}
 $('cadastro').innerHTML = `<label>E-mail<input name="email" type="email" required autocomplete="email"></label>
-<label>Senha (mínimo 8 caracteres)<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>${camposCad()}<button>Enviar cadastro</button>`;
+<label>Senha (mínimo 8 caracteres)<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>${camposCad()}<label class="chk"><input type="checkbox" name="consent" required> <span>Li e aceito a <a href="./privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.</span></label><div style="position:absolute;left:-9999px" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div><div id="cap-cadastro" class="captcha"></div><button>Enviar cadastro</button>`;
 $('rail').innerHTML = Object.entries(VIEWS).map(([k, n]) =>
   `<a href="#${k}" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg><span>${n}</span></a>`).join('');
-$('meet').href = (typeof CONFIG !== 'undefined' && safeUrl(CONFIG.meetUrl)) ? esc(safeUrl(CONFIG.meetUrl)) : 'https://meet.google.com/';
+$('meet').href = (typeof CONFIG !== 'undefined' && safeUrl(CONFIG.meetUrl)) ? safeUrl(CONFIG.meetUrl) : 'https://meet.google.com/';
 
 async function rVisao() {
   const [av, re, ev, ta] = (await Promise.all([
@@ -173,7 +227,7 @@ async function rReun() {
   const d = window.__reun = ok(await db.from('meetings').select('*').order('scheduled_at', { ascending: false }));
   $('vista').innerHTML = `<h2>Reuniões</h2>
   <form class="card barra" data-t="meetings">${inp('title', 'Título', 'text', 1)}${sel('team_area', AREAS)}<input name="scheduled_at" type="datetime-local" required aria-label="Data e hora">${inp('meet_url', 'Link do Meet (https://meet.google.com/...)', 'url')}<button>Agendar</button></form>
-  ${d.map(m => `<article class="card item ${new Date(m.scheduled_at) < new Date() ? 'passada' : ''}"><strong>${esc(m.title)}</strong> <span class="tag">${esc(m.team_area)}</span> ${del('meetings', m.id)}<br><small>${fmt(m.scheduled_at)}</small>
+  ${d.map(m => `<article class="card item ${new Date(m.scheduled_at) < new Date() ? 'passada' : ''}"><strong>${esc(m.title)}</strong> <span class="tag">${esc(m.team_area)}</span> ${pode(m) ? del('meetings', m.id) : ''}<br><small>${fmt(m.scheduled_at)}</small>
   <div class="barra">${safeUrl(m.meet_url) ? `<a class="btn" href="${esc(safeUrl(m.meet_url))}" target="_blank" rel="noopener">Entrar (Google Meet)</a><button type="button" class="alt" data-copy="${esc(safeUrl(m.meet_url))}">Copiar link</button>` : ''}<button type="button" class="alt" data-ics="${m.id}">Adicionar ao calendário</button></div>
   <details><summary>Pauta e ata</summary><textarea id="n${m.id}" rows="3" aria-label="Pauta e ata" style="width:100%">${esc(m.notes)}</textarea><button type="button" class="alt" data-ata="${m.id}">Salvar pauta/ata</button></details></article>`).join('') || nada}`;
 }
@@ -182,7 +236,7 @@ async function rProj() {
   const d = ok(await db.from('kanban_tasks').select('*').eq('project_name', proj).order('position'));
   $('vista').innerHTML = `<div class="barra"><h2>Projetos</h2><select id="proj" aria-label="Projeto">${PROJ.map(p => `<option ${p === proj ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>
   <form class="card barra" data-t="kanban_tasks" data-x="${esc(JSON.stringify({ project_name: proj }))}">${inp('title', 'Título da tarefa', 'text', 1)}${inp('description', 'Descrição')}<select name="assignee" aria-label="Responsável"><option value="">Responsável</option>${membros.map(m => `<option>${esc(m.name)}</option>`).join('')}</select>${sel('tag', TAGS)}<input name="due_date" type="date" aria-label="Prazo"><button>Adicionar</button></form>
-  <div class="cols">${COLS.map(([s, n], i) => { const l = d.filter(t => t.status === s); return `<section class="col"><h3>${n} (${l.length})</h3>${l.map(t => `<article class="card item"><strong>${esc(t.title)}</strong> ${del('kanban_tasks', t.id)}<br><small>${esc(t.description)}</small><br><small>${esc(t.assignee)}</small> <span class="tag">${esc(t.tag)}</span> ${t.due_date ? `<small class="${t.due_date < hoje() && s !== 'concluido' ? 'atraso' : ''}">${esc(t.due_date)}</small>` : ''}
+  <div class="cols">${COLS.map(([s, n], i) => { const l = d.filter(t => t.status === s); return `<section class="col"><h3>${n} (${l.length})</h3>${l.map(t => `<article class="card item"><strong>${esc(t.title)}</strong> ${pode(t) ? del('kanban_tasks', t.id) : ''}<br><small>${esc(t.description)}</small><br><small>${esc(t.assignee)}</small> <span class="tag">${esc(t.tag)}</span> ${t.due_date ? `<small class="${t.due_date < hoje() && s !== 'concluido' ? 'atraso' : ''}">${esc(t.due_date)}</small>` : ''}
   <div class="barra">${i > 0 ? `<button type="button" class="alt" data-mv="${t.id}:${COLS[i - 1][0]}" aria-label="Mover para ${COLS[i - 1][1]}">←</button>` : ''}${i < 3 ? `<button type="button" class="alt" data-mv="${t.id}:${COLS[i + 1][0]}" aria-label="Mover para ${COLS[i + 1][1]}">→</button>` : ''}</div></article>`).join('')}</section>`; }).join('')}</div>`;
   $('proj').onchange = e => { proj = e.target.value; rota(); };
 }
@@ -253,7 +307,7 @@ async function rDocs() {
   const docsPart = resPart.error ? [] : (resPart.data || []);
   const adm = eu.role === 'admin';
   const blocoPart = docsPart.length
-    ? `<h3>Documentos para participantes</h3>${docsPart.map(x => `<div class="card item barra"><strong>${esc(x.title)}</strong>${x.description ? `<small>${esc(x.description)}</small>` : ''}${abrirLink(x.file_url, 'Abrir')}</div>`).join('')}`
+    ? `<h3>Documentos para participantes</h3>${docsPart.map(x => `<div class="card item barra"><strong>${esc(x.title)}</strong>${x.description ? `<small>${esc(x.description)}</small>` : ''}${String(x.file_url || '').startsWith('private:') ? `<button type="button" class="alt" data-doc="${esc(String(x.file_url).slice(8))}">Abrir</button>` : abrirLink(x.file_url, 'Abrir')}</div>`).join('')}`
     : '';
   $('vista').innerHTML = `<h2>Documentos</h2>${adm ? `<form id="docf" class="card barra"><input name="title" placeholder="Título" required aria-label="Título">${sel('category', CATS)}<input name="file" type="file" required aria-label="Arquivo"><button>Enviar documento</button></form>` : ''}
   ${blocoPart}
@@ -261,7 +315,7 @@ async function rDocs() {
 }
 async function rPerfil() {
   const d = ok(await db.from('member_details').select('*').eq('user_id', eu.id).maybeSingle()) || {};
-  $('vista').innerHTML = `<h2>Meu cadastro</h2><p>${esc(eu.email)}</p><form id="perfilf" class="card" style="display:grid;gap:.7rem;max-width:28rem">${camposCad(d)}<button>Salvar</button></form>`;
+  $('vista').innerHTML = `<h2>Meu cadastro</h2><p>${esc(eu.email)}</p><form id="perfilf" class="card" style="display:grid;gap:.7rem;max-width:28rem">${camposCad(d)}<button>Salvar</button></form><h3 style="margin-top:2rem">Privacidade</h3><p><a href="./privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p><button type="button" class="alt" data-excluir-conta="1">Excluir minha conta e meus dados</button>`;
 }
 
 const R = { visao: rVisao, reunioes: rReun, projetos: rProj, disp: rDisp, okrs: rOkrs, docs: rDocs, perfil: rPerfil };
@@ -270,6 +324,7 @@ function filtrar() {
   document.querySelectorAll('#vista .item').forEach(e => e.hidden = !!q && !e.textContent.toLowerCase().includes(q));
 }
 function rota() {
+  if (!eu) return;
   const v = R[location.hash.slice(1)] ? location.hash.slice(1) : 'visao';
   document.querySelectorAll('#rail a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   tentar(async () => { await R[v](); filtrar(); });
@@ -282,11 +337,34 @@ document.addEventListener('submit', e => {
   if (f.id === 'cadastro') {
     e.preventDefault();
     return tentar(async () => {
-      const { email, password, ...dados } = val(f);
-      const r = ok(await db.auth.signUp({ email, password, options: { data: dados } }));
+      const { email, password, website, ...dados } = val(f);
+      if (website) return;
+      dados.consent_version = VERSAO_POLITICA;
+      const r = ok(await comCaptcha('cap-cadastro', t => db.auth.signUp({ email, password, options: { data: dados, captchaToken: t } })));
       f.reset();
       if (r.session) { msg('Cadastro enviado.'); await iniciar(); }
       else msg('Cadastro enviado. Confirme seu e-mail (veja também o spam) e depois entre. A diretoria precisa aprovar seu acesso.');
+    });
+  }
+  if (f.id === 'esqueci') {
+    e.preventDefault();
+    return tentar(async () => {
+      const email = f.elements.email.value.trim();
+      ok(await comCaptcha('cap-esqueci', t => db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname, captchaToken: t })));
+      f.reset();
+      msg('Se o e-mail estiver cadastrado, enviamos um link para criar uma nova senha. Veja também o spam.');
+    });
+  }
+  if (f.id === 'novaf') {
+    e.preventDefault();
+    return tentar(async () => {
+      const a = f.elements.s1.value, b = f.elements.s2.value;
+      if (a.length < 8) throw new Error('Use pelo menos 8 caracteres.');
+      if (a !== b) throw new Error('As senhas não são iguais.');
+      ok(await db.auth.updateUser({ password: a }));
+      recuperando = false; f.reset();
+      msg('Senha alterada. Você já está dentro.');
+      await iniciar();
     });
   }
   if (f.id === 'perfilf') {
@@ -328,10 +406,13 @@ document.addEventListener('submit', e => {
 document.addEventListener('click', e => {
   const b = e.target.closest('button'), d = b?.dataset;
   if (!d) return;
-  if (d.lt) {
-    $('login').hidden = d.lt !== 'login'; $('cadastro').hidden = d.lt !== 'cadastro';
-    document.querySelectorAll('[data-lt]').forEach(x => x.classList.toggle('alt', x !== b));
-  }
+  if (d.lt) fluxo(d.lt);
+  if (d.excluirConta && confirm('Isso apaga sua conta e seus dados cadastrais e não pode ser desfeito. Continuar?') && confirm('Confirmação final: excluir a conta definitivamente?')) tentar(async () => {
+    ok(await db.rpc('excluir_minha_conta'));
+    await db.auth.signOut({ scope: 'local' });
+    limpar(); msg('Conta excluída.');
+    await iniciar();
+  });
   if (b.classList.contains('sair')) tentar(sair);
   if (d.del && confirm('Excluir este item?')) tentar(async () => {
     const [t, id] = d.del.split(':');
@@ -386,8 +467,9 @@ async function sair() {
 }
 async function iniciar() {
   const { session } = ok(await db.auth.getSession());
-  $('entrada').hidden = !!session; $('app').hidden = true; $('pendente').hidden = true;
-  if (!session) { limpar(); return; }
+  if (recuperando) return;
+  $('entrada').hidden = !!session; $('app').hidden = true; $('pendente').hidden = true; $('nova').hidden = true;
+  if (!session) { limpar(); montarCaptcha('cap-login'); return; }
   const p = ok(await db.from('profiles').select('*').eq('id', session.user.id).maybeSingle());
   if (!p) throw new Error('Perfil não encontrado. A diretoria precisa rodar o supabase_intranet.sql.');
   eu = { id: session.user.id, nome: p.name || session.user.email, role: p.role, email: session.user.email };
@@ -400,11 +482,17 @@ async function iniciar() {
 }
 $('login').addEventListener('submit', () => tentar(async () => {
   const f = $('login').elements;
-  ok(await db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value }));
+  ok(await comCaptcha('cap-login', t => db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value, options: { captchaToken: t } })));
   $('login').reset(); msg('');
   await iniciar();
   if (eu && eu.role === 'admin') location.replace('./admin.html');
 }));
+if (db) db.auth.onAuthStateChange(ev => {
+  if (ev === 'PASSWORD_RECOVERY') {
+    recuperando = true;
+    $('entrada').hidden = true; $('app').hidden = true; $('pendente').hidden = true; $('nova').hidden = false;
+  }
+});
 tentar(iniciar);
 </script>
 </body>
