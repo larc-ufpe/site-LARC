@@ -1,0 +1,43 @@
+name: Manutenção do Supabase
+
+on:
+  schedule:
+    - cron: '0 12 * * 1'   # toda segunda, 12h UTC
+  workflow_dispatch:
+
+jobs:
+  manter-ativo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Acordar o projeto (evita a pausa por inatividade)
+        run: |
+          curl -fsS "https://fymfzpmalfrydcfdgwku.supabase.co/rest/v1/team?select=id&limit=1" \
+            -H "apikey: sb_publishable_M0HC9EJOYGjwTdslDhvwgg_xGUh0FkV" > /dev/null
+          echo "Projeto ativo."
+
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Instalar cliente do PostgreSQL 17
+        if: env.DB_URL != '' && env.BACKUP_PASSPHRASE != ''
+        run: |
+          sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+          wget -qO- https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo tee /etc/apt/trusted.gpg.d/pgdg.asc > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: Exportar e criptografar os dados do site e do portal
+        if: env.DB_URL != '' && env.BACKUP_PASSPHRASE != ''
+        run: |
+          pg_dump "$DB_URL" --schema=public --no-owner --no-privileges -Fc -f larc.dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 -o larc.dump.gpg larc.dump
+          rm larc.dump
+      - name: Guardar o backup criptografado (30 dias)
+        if: env.DB_URL != '' && env.BACKUP_PASSPHRASE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-larc
+          path: larc.dump.gpg
+          retention-days: 30
