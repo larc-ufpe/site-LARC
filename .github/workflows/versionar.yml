@@ -3,7 +3,7 @@ name: Versionar arquivos (evita cache antigo)
 on:
   push:
     branches: [main]
-    paths: ['*.html', '*.js', '*.css']
+  workflow_dispatch:
 
 permissions:
   contents: write
