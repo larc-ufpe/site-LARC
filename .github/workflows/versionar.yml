@@ -1,0 +1,28 @@
+name: Versionar arquivos (evita cache antigo)
+
+on:
+  push:
+    branches: [main]
+    paths: ['*.html', '*.js', '*.css']
+
+permissions:
+  contents: write
+
+jobs:
+  versionar:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Atualizar o ?v= dos arquivos locais nas páginas
+        run: |
+          V=$(git rev-parse --short HEAD)
+          for f in *.html; do
+            sed -i -E "s#(\./[A-Za-z0-9_.-]+\.(js|css))(\?v=[A-Za-z0-9]+)?\"#\1?v=${V}\"#g" "$f"
+          done
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "Atualizar versão dos arquivos (${V})"
+            git push
+          fi
