@@ -5,11 +5,17 @@ const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'o
 
 // Navegação por páginas (#/projetos, #/selecao, #/documentos, #/eventos)
 const ROTAS = { '/projetos': 'projetos', '/selecao': 'selecao', '/documentos': 'documentos', '/eventos': 'eventos' };
+const TITULOS = { home: 'LARC UFPE | Liga Acadêmica de Robótica e Controle', projetos: 'Atividades e projetos | LARC UFPE', selecao: 'Processo seletivo | LARC UFPE', documentos: 'Documentos | LARC UFPE', eventos: 'Calendário e eventos | LARC UFPE' };
+let primeiraRota = true;
 function rota() {
   const p = ROTAS[location.hash.replace(/^#/, '')] || 'home';
+  document.title = TITULOS[p];
   document.querySelectorAll('.pagina').forEach(s => { s.hidden = s.dataset.p !== p; });
   document.querySelectorAll('nav a[data-p]').forEach(a => a.setAttribute('aria-current', a.dataset.p === p ? 'page' : 'false'));
   scrollTo(0, 0);
+  const h = document.querySelector(`.pagina[data-p="${p}"] h1, .pagina[data-p="${p}"] h2`);
+  if (h && !primeiraRota) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+  primeiraRota = false;
 }
 addEventListener('hashchange', rota);
 rota();
@@ -46,6 +52,9 @@ Object.entries(LINKS).forEach(([k, v]) => {
 });
 if (CONFIG.inscricaoUrl) $('inscricao').href = CONFIG.inscricaoUrl; else $('inscricao').hidden = true;
 
+const repetir = {};
+const erroAmigavel = alvo => `<p class="erro">Não foi possível carregar esta seção agora. <button type="button" class="alt" data-retry="${alvo}">Tentar de novo</button></p>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-retry]'); if (b && repetir[b.dataset.retry]) { $(b.dataset.retry).innerHTML = 'Carregando…'; repetir[b.dataset.retry](); } });
 async function carregar(tabela, ordem, alvo, render) {
   const el = $(alvo);
   try {
@@ -55,7 +64,8 @@ async function carregar(tabela, ordem, alvo, render) {
     render(data, el);
   } catch (e) {
     console.error(tabela, e);
-    el.innerHTML = `<p class="erro">Erro ao carregar "${tabela}": ${esc(e.message)}</p>`;
+    repetir[alvo] = () => carregar(tabela, ordem, alvo, render);
+    el.innerHTML = erroAmigavel(alvo);
   }
 }
 const vazio = '<p>Nada publicado por enquanto.</p>';
@@ -108,7 +118,8 @@ async function carregarDocumentosPublicos() {
       : `<div class="linha">${vazio}</div>`;
   } catch (e) {
     console.error('documents', e);
-    el.innerHTML = `<p class="erro">Erro ao carregar "documents": ${esc(e.message)}</p>`;
+    repetir['lista-documentos'] = carregarDocumentosPublicos;
+    el.innerHTML = erroAmigavel('lista-documentos');
   }
 }
 carregarDocumentosPublicos();

@@ -314,6 +314,7 @@ function abrir(nova) {
 }
 $('abas').onclick = e => { if (e.target.dataset.aba) { status(''); abrir(e.target.dataset.aba); } };
 
+$('editor').addEventListener('submit', e => e.preventDefault());
 $('editor').addEventListener('submit', () => tentar(async () => {
   const botao = $('editor').querySelector('.btn');
   const atual = tabela, reg = editando, novos = [], antigos = [], linha = {};
