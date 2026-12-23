@@ -281,6 +281,21 @@ async function listar() {
   };
 }
 
+async function reduzirImagem(arq, max = 1600) {
+  if (!/^image\/(jpeg|png|webp)$/.test(arq.type) || arq.size < 400 * 1024) return arq;
+  try {
+    const img = await createImageBitmap(arq);
+    const k = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+    if (!blob || blob.size >= arq.size) return arq;
+    return new File([blob], arq.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch (e) { console.warn('Não foi possível reduzir a imagem; enviando o original.', e); return arq; }
+}
 async function enviar(arquivo, privado = false) {
   const nome = arquivo.name.normalize('NFD').replace(/[^\w.-]+/g, '');
   const caminho = `${tabela}/${Date.now()}-${nome}`;
@@ -337,7 +352,7 @@ $('editor').addEventListener('submit', () => tentar(async () => {
         const arquivo = (atual === 'team' && k === 'photo_url' && cropState)
           ? await gerarBlobCrop(600)
           : el.files[0];
-        linha[k] = await enviar(arquivo, atual === 'documents' && linha.audience === 'participante');
+        linha[k] = await enviar(await reduzirImagem(arquivo), atual === 'documents' && linha.audience === 'participante');
         novos.push(linha[k]);
         antigos.push(reg?.[k]);
       }

@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 // Preencha os links das redes (vazio = o link fica escondido)
-const LINKS = { instagram: '', github: 'https://github.com/larc-ufpe', linkedin: '', email: 'larc.ufpe@gmail.com' };
+const LINKS = { instagram: '', github: 'https://github.com/larc-ufpe', linkedin: '', email: 'larc.dee@ufpe.br' };
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 // Navegação por páginas (#/projetos, #/selecao, #/documentos, #/eventos)
@@ -36,13 +36,23 @@ function mover(x, y) {
   set('cotovelo', { cx: c1.x, cy: c1.y });
   set('ponta', { cx: p.x, cy: p.y });
 }
-mover(300, 130);
+let alvo = { x: 300, y: 130 };
+const irPara = (x, y) => { alvo = { x, y }; mover(x, y); };
+irPara(300, 130);
 $('braco').addEventListener('pointermove', e => {
   const m = $('braco').getScreenCTM();
   if (!m) return;
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-  mover(p.x, p.y);
+  irPara(p.x, p.y);
 });
+
+$('braco').addEventListener('keydown', e => {
+  const passo = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, -15], ArrowDown: [0, 15] }[e.key];
+  if (!passo) return;
+  e.preventDefault();
+  irPara(Math.max(20, Math.min(380, alvo.x + passo[0])), Math.max(40, Math.min(262, alvo.y + passo[1])));
+});
+document.addEventListener('click', e => { if (e.target.closest('.pular')) { e.preventDefault(); $('paginas').focus(); } });
 
 // Rodapé, inscrição
 $('ano').textContent = new Date().getFullYear();
@@ -130,6 +140,6 @@ carregar('events', 'event_date', 'lista-eventos', (d, el) => {
   el.innerHTML = [...futuros, ...passados].map(x => {
     const [, m, dia] = String(x.event_date || '').slice(0, 10).split('-');
     const passou = x.event_date && String(x.event_date) < hoje;
-    return `<article class="ev ${passou ? 'passado' : ''}"><div class="dia">${dia || '--'}<span class="mes">${m ? MESES[+m - 1] : ''}</span></div><div><strong>${esc(x.title)}</strong>${esc([x.description, x.location].filter(Boolean).join(', '))}</div></article>`;
+    return `<article class="ev ${passou ? 'passado' : ''}"><div class="dia">${dia || '--'}<span class="mes">${m ? MESES[+m - 1] : ''}</span></div><div><strong>${esc(x.title)}${passou ? ' <small>(encerrado)</small>' : ''}</strong>${esc([x.description, x.location].filter(Boolean).join(', '))}</div></article>`;
   }).join('') || vazio;
 });

@@ -6,8 +6,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://fymfzpmalfrydcfdgwku.supabase.co wss://fymfzpmalfrydcfdgwku.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Área dos Ligantes | LARC UFPE</title>
 <link rel="icon" href="./logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./tema.css?v=de204c3">
-<script src="./tema.js?v=de204c3"></script>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="theme-color" content="#031a3d">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="./tema.css?v=20261218">
+<script src="./tema.js?v=20261218"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
@@ -37,7 +41,7 @@ button.alt{background:transparent;color:var(--destaque)}
 .cols{display:grid;grid-template-columns:repeat(4,minmax(14rem,1fr));gap:.8rem;overflow-x:auto}
 .col{background:var(--faixa);border-radius:6px;padding:.6rem}
 .tag{font-size:12px;border:1px solid var(--destaque);border-radius:9px;padding:0 .5rem}
-.passada{opacity:.6}
+.passada{opacity:.8}
 td,th{padding:.3rem .4rem}
 .entrada-wrap{min-height:100dvh;display:flex;flex-direction:column;background:var(--fundo);overflow:auto}
 .entrada-top{display:flex;justify-content:space-between;align-items:center;padding:1rem 5vw;border-bottom:1px solid var(--aco)}
@@ -110,6 +114,7 @@ label{display:grid;gap:.2rem}
 <button type="button" class="alt sair">Sair</button>
 </div>
 <div id="app" hidden>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <header id="top">
 <img src="./logo.svg" alt="" width="32" height="32"><b>LARC UFPE</b>
 <input id="busca" type="search" placeholder="Buscar nesta página" aria-label="Buscar">
@@ -120,12 +125,14 @@ label{display:grid;gap:.2rem}
 <button type="button" class="alt sair">Sair</button>
 </header>
 <nav id="rail" aria-label="Módulos"></nav>
-<main><div id="vista"></div></main>
+<main id="conteudo" tabindex="-1"><div id="vista"></div></main>
 </div>
 <script src="./vendor/supabase-2.119.2.js"></script>
-<script src="./config.js?v=de204c3"></script>
-<script src="./sessao.js?v=de204c3"></script>
-<script src="./disp.js?v=de204c3"></script>
-<script src="./participante.js?v=de204c3"></script>
+<script src="./config.js?v=20261218"></script>
+<script src="./sessao.js?v=20261218"></script>
+<script src="./disp.js?v=20261218"></script>
+<script src="./participante.js?v=20261218"></script>
+<noscript><p style="padding:2rem">Esta área precisa de JavaScript ativado.</p></noscript>
+<script src="./pwa.js"></script>
 </body>
 </html>

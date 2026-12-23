@@ -381,3 +381,5 @@ if (db) db.auth.onAuthStateChange(ev => {
   }
 });
 tentar(iniciar);
+
+document.addEventListener('click', e => { if (e.target.closest('.pular')) { e.preventDefault(); $('conteudo').focus(); } });

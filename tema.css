@@ -18,3 +18,7 @@ summary{cursor:pointer;padding:.5rem 0;font-weight:600;color:var(--titulo)}
 #tema{position:fixed;right:14px;bottom:14px;z-index:20;width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--marinho);color:var(--gelo);border:1px solid var(--aco);cursor:pointer;opacity:.9}
 #tema:hover{opacity:1}
 #tema svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.pular{position:absolute;left:-9999px;top:0;z-index:100}
+.pular:focus{left:1rem;top:1rem;background:var(--botao);color:var(--botao-t);padding:.6rem 1rem;border-radius:6px;font-weight:600;text-decoration:none}
+#braco:focus-visible{outline:2px solid var(--destaque);outline-offset:4px;border-radius:8px}
