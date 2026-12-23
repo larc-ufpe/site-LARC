@@ -98,3 +98,13 @@ input,select,textarea{font:inherit;padding:.5rem;background:var(--marinho);color
 [hidden]{display:none!important}
 @media(max-width:700px){.topo .wrap{justify-content:center}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.insc{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem 1.2rem;margin-top:1.5rem}
+.insc .cheio{grid-column:1/-1}
+.insc input,.insc textarea{width:100%}
+.insc input[type=checkbox]{width:auto}
+.insc fieldset{border:1px solid var(--aco);border-radius:8px;padding:.8rem 1rem;display:flex;flex-wrap:wrap;gap:.4rem 1.5rem}
+.insc legend{padding:0 .4rem;color:var(--titulo)}
+.oculto{position:absolute;left:-9999px}
+.sel-faixa{border:1px solid var(--aco);border-radius:10px;background:var(--marinho);padding:1rem 1.2rem;color:var(--titulo)}
+.sel-faixa p{margin:.2rem 0}

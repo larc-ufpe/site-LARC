@@ -17,12 +17,12 @@ Endereço: https://larc-ufpe.github.io/site-LARC/
 | `og.png`, `sitemap.xml` | Imagem de pré-visualização (WhatsApp, Instagram) e mapa do site |
 | `404.html` | Página de erro própria (usa o caminho `/site-LARC/`; ajuste se mudar o endereço) |
 | `vendor/` | Biblioteca do Supabase hospedada aqui (atualize o nome do arquivo e as 3 páginas ao trocar de versão) |
-| `supabase/` | Scripts SQL numerados |
+| `supabase/` | Scripts SQL numerados (o `06` cria o processo seletivo: ciclos e inscrições) |
 | `scripts/verificar.mjs` | Verificação automática antes de publicar |
 | `.github/workflows/` | Verificação, versão dos arquivos e manutenção semanal |
 
 ## Banco de dados (Supabase)
-Rode no SQL Editor, **na ordem**, uma consulta por arquivo: `supabase/01` → `05`.
+Rode no SQL Editor, **na ordem**, uma consulta por arquivo: `supabase/01` → `06`.
 Os scripts podem ser repetidos sem problema. Depois, guarde aqui qualquer mudança nova de banco como um arquivo `06_...sql`.
 
 ## Configurações do Supabase que não ficam no código
@@ -49,3 +49,11 @@ Mantenha pelo menos dois admins, verificação em duas etapas no GitHub e no Sup
 - Ao trocar o endereço do site (por exemplo, para `larc.ufpe.br`), atualize as URLs absolutas em `index.html` (canonical, og:url, og:image, dados estruturados), em `privacidade.html` e em `sitemap.xml`, além do caminho `/site-LARC/` do `404.html`.
 - `robots.txt` só vale na raiz do domínio, por isso não existe em sites de projeto do GitHub Pages. As páginas `admin.html` e `participante.html` usam `noindex`.
 - Para aparecer no Google, cadastre o site no Google Search Console e envie o `sitemap.xml`.
+
+## Processo seletivo dentro do site
+- A diretoria cria o ciclo (por exemplo `2027.1`, com datas e vagas) no painel, aba **Seleção**, e clica em **Abrir inscrições**. Só um ciclo fica ativo por vez.
+- O formulário público fica em `#/inscricao`. Quem se inscreve recebe um protocolo; só a diretoria enxerga as inscrições.
+- No painel: etapa de cada candidato, nota, observações internas, busca, filtro, exportação em CSV e geração de e-mail em cópia oculta e links de WhatsApp.
+- Freios contra abuso no banco: e-mail único por ciclo, no máximo 30 inscrições a cada 10 minutos e 600 por ciclo. Se houver spam, apague as linhas na aba Seleção. Para barrar robôs de forma mais forte, o caminho é um formulário que passe por uma Edge Function com CAPTCHA.
+- As inscrições com mais de 12 meses são apagadas automaticamente (precisa da extensão `pg_cron`).
+- `inscricaoUrl` no `config.js` só é usada se não houver nenhum ciclo cadastrado.

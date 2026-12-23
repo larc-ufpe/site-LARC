@@ -21,6 +21,7 @@ const TABELAS = {
   profiles: { nome: 'Permissões', campos: [['name','Nome'],['role','Perfil','select',['participante','admin']],['aprovado','Aprovado','select',['true','false']]] },
   disp: { nome: 'Disponibilidade', campos: [], custom: true },
   com: { nome: 'Membros e avisos', campos: [], custom: true },
+  sel: { nome: 'Seleção', campos: [], custom: true },
   team: { nome: 'Direção', campos: [['name','Nome'],['role','Cargo','select', CARGOS_DIRECAO],['sort_order','Ordem','number'],['photo_url','Foto','file','image/*']] }
 };
 let tabela = 'projects', editando = null, registrosAtuais = [];
@@ -439,7 +440,7 @@ $('custom').addEventListener('submit', e => {
 });
 
 // ---- Membros, aprovação e avisos (Edge Function + cópia oculta + WhatsApp) ----
-const CUSTOM = { disp: renderDisp, com: renderCom };
+const CUSTOM = { disp: renderDisp, com: renderCom, sel: renderSel };
 let det = [], tpl = {};
 const tel = p => {
   const x = String(p || '').replace(/\D/g, '');
@@ -559,4 +560,113 @@ $('custom').addEventListener('click', e => {
       });
     }
   }
+});
+
+// ---- Processo seletivo: ciclos, inscrições, etapas, notas e mensagens ----
+const ETAPAS = [['inscrito', 'Inscrito'], ['oficina', 'Oficina'], ['entrevista', 'Entrevista'], ['aprovado', 'Aprovado'], ['lista_espera', 'Lista de espera'], ['reprovado', 'Reprovado'], ['desistiu', 'Desistiu']];
+const MODELOS_SEL = {
+  convocacao: 'Olá! Você avançou no processo seletivo da LARC UFPE. Próxima etapa: [oficina/entrevista] em [data, horário e local]. Confirme sua presença respondendo esta mensagem.',
+  aprovacao: 'Parabéns! Você foi aprovado(a) no processo seletivo da LARC UFPE. Faça seu cadastro na Área dos Ligantes (https://larc-ufpe.github.io/site-LARC/participante.html) e aguarde a aprovação do acesso pela diretoria.',
+  espera: 'Olá! Você ficou na lista de espera do processo seletivo da LARC UFPE. Avisaremos assim que houver vaga. Obrigado pelo interesse!'
+};
+let ciclos = [], cicloId = null, inscritos = [], filtroEtapa = '', buscaSel = '';
+const dia = d => d ? new Date(d).toLocaleDateString('pt-BR') : '';
+const diaISO = d => d ? new Date(d).toLocaleDateString('sv') : '';
+const camposCiclo = c => `<input name="name" placeholder="Nome (ex.: 2027.1)" required maxlength="40" value="${esc(c?.name)}" aria-label="Nome do ciclo">
+  <label>Abre em<input name="opens" type="date" required value="${esc(diaISO(c?.opens_at))}"></label>
+  <label>Fecha em<input name="closes" type="date" required value="${esc(diaISO(c?.closes_at))}"></label>
+  <input name="vagas" type="number" min="0" max="500" placeholder="Vagas" value="${esc(c?.vagas)}" aria-label="Vagas">
+  <input name="edital_url" type="url" placeholder="Link do edital (opcional)" value="${esc(c?.edital_url)}" aria-label="Link do edital">`;
+const dadosCiclo = f => ({ name: f.name.value.trim(), opens_at: new Date(f.opens.value + 'T00:00:00').toISOString(), closes_at: new Date(f.closes.value + 'T23:59:59').toISOString(), vagas: f.vagas.value === '' ? null : Number(f.vagas.value), edital_url: f.edital_url.value.trim() || null });
+
+async function renderSel() {
+  ciclos = checar(await db.from('selection_cycles').select('*').order('created_at', { ascending: false }));
+  if (!ciclos.some(c => c.id === cicloId)) cicloId = (ciclos.find(c => c.is_active) || ciclos[0])?.id ?? null;
+  const c = ciclos.find(x => x.id === cicloId);
+  inscritos = c ? checar(await db.from('applications').select('*').eq('cycle_id', c.id).order('created_at')) : [];
+  $('custom').innerHTML = `<h2>Processo seletivo</h2>
+  <details><summary>Novo ciclo</summary><form id="novo-ciclo" class="barra" style="margin:.8rem 0">${camposCiclo()}<button>Criar ciclo</button></form></details>
+  ${c ? `<div class="barra" style="margin:1rem 0"><select id="ciclo-sel" aria-label="Ciclo">${ciclos.map(x => `<option value="${x.id}" ${x.id === cicloId ? 'selected' : ''}>${esc(x.name)}${x.is_active ? ' (ativo)' : ''}</option>`).join('')}</select>
+    <span>${dia(c.opens_at)} a ${dia(c.closes_at)} · ${inscritos.length} inscrição(ões)</span>
+    <button data-ativar="${c.id}" class="${c.is_active ? 'alt' : ''}">${c.is_active ? 'Encerrar inscrições' : 'Abrir inscrições'}</button></div>
+    <details><summary>Editar dados do ciclo</summary><form id="edit-ciclo" class="barra" style="margin:.8rem 0">${camposCiclo(c)}<button>Salvar ciclo</button></form></details>
+    <div id="sel-lista"></div>` : '<p>Crie o primeiro ciclo para abrir as inscrições.</p>'}`;
+  if (c) listaSel();
+}
+function filtradosSel() {
+  const q = buscaSel.toLowerCase();
+  return inscritos.filter(a => (!filtroEtapa || a.status === filtroEtapa) && (!q || `${a.full_name} ${a.email} ${a.course || ''}`.toLowerCase().includes(q)));
+}
+function listaSel() {
+  const l = filtradosSel();
+  const opt = v => ETAPAS.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('');
+  $('sel-lista').innerHTML = `<p>${ETAPAS.map(([k, n]) => `${n}: ${inscritos.filter(a => a.status === k).length}`).join(' · ')}</p>
+  <div class="barra"><select id="f-etapa" aria-label="Filtrar por etapa"><option value="">Todas as etapas</option>${opt(filtroEtapa)}</select>
+  <input id="f-busca" type="search" placeholder="Buscar nome, e-mail ou curso" value="${esc(buscaSel)}" aria-label="Buscar"><button class="alt" data-csv="1">Exportar CSV</button></div>
+  <div style="overflow-x:auto"><table><tr><th>Nome</th><th>Contato</th><th>Curso</th><th>Interesse</th><th>Etapa</th><th>Nota</th><th></th></tr>${l.map(a => `<tr><td>${esc(a.full_name)}</td><td>${esc(a.email)}<br>${esc(a.phone)}</td><td>${esc(a.course)} ${esc(a.period)}</td><td>${esc((a.areas || []).join(', '))}${a.weekly_hours != null ? `<br>${esc(a.weekly_hours)}h/sem` : ''}</td>
+  <td><select data-etapa="${a.id}" aria-label="Etapa">${opt(a.status)}</select></td>
+  <td><input type="number" min="0" max="10" step="0.5" value="${esc(a.score)}" data-nota="${a.id}" style="width:4.5rem" aria-label="Nota"></td>
+  <td><button class="alt" data-ver="${a.id}">Detalhes</button></td></tr>
+  <tr data-det="${a.id}" hidden><td colspan="7"><strong>Motivação</strong><p>${esc(a.motivation)}</p>${a.experience ? `<strong>Experiência</strong><p>${esc(a.experience)}</p>` : ''}${a.links ? `<strong>Links</strong><p>${esc(a.links)}</p>` : ''}
+  <label>Notas internas<textarea data-obs="${a.id}" rows="3" maxlength="4000">${esc(a.notes)}</textarea></label>
+  <p><small>Protocolo ${esc(a.id.slice(0, 8).toUpperCase())} · inscrito em ${dia(a.created_at)}</small> <button class="alt" data-del-ap="${a.id}">Excluir inscrição</button></p></td></tr>`).join('') || '<tr><td colspan="7">Nenhuma inscrição neste filtro.</td></tr>'}</table></div>
+  <h3>Mensagem para os ${l.length} filtrados</h3>
+  <div class="barra"><button class="alt" data-modelo="convocacao">Convocação</button><button class="alt" data-modelo="aprovacao">Aprovação</button><button class="alt" data-modelo="espera">Lista de espera</button></div>
+  <textarea id="txt-sel" rows="4" style="width:100%" placeholder="Mensagem" aria-label="Mensagem"></textarea>
+  <div class="barra"><button data-gerar-sel="1">Gerar e-mail e WhatsApp</button></div><div id="saida-sel"></div>`;
+}
+async function salvarInsc(id, dados) {
+  if (!checar(await db.from('applications').update(dados).eq('id', id).select()).length) throw new Error('Nada foi salvo. Verifique as permissões.');
+  const a = inscritos.find(x => x.id === id); Object.assign(a, dados);
+  status('Salvo.');
+}
+function baixarCsv() {
+  const cab = ['Protocolo', 'Nome', 'E-mail', 'Celular', 'Curso', 'Período', 'Áreas', 'Horas/semana', 'Etapa', 'Nota', 'Motivação', 'Experiência', 'Links', 'Notas internas', 'Inscrito em'];
+  const cel = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const linhas = filtradosSel().map(a => [a.id.slice(0, 8).toUpperCase(), a.full_name, a.email, a.phone, a.course, a.period, (a.areas || []).join('; '), a.weekly_hours, ETAPAS.find(e => e[0] === a.status)?.[1], a.score, a.motivation, a.experience, a.links, a.notes, dia(a.created_at)].map(cel).join(','));
+  const url = URL.createObjectURL(new Blob(['\ufeff' + [cab.map(cel).join(','), ...linhas].join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const lk = document.createElement('a'); lk.href = url; lk.download = `inscricoes-${ciclos.find(c => c.id === cicloId)?.name || 'processo'}.csv`; lk.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('custom').addEventListener('click', e => {
+  const d = e.target.dataset;
+  if (d.ativar) tentar(async () => {
+    const c = ciclos.find(x => String(x.id) === d.ativar);
+    if (c.is_active) checar(await db.from('selection_cycles').update({ is_active: false }).eq('id', c.id).select());
+    else {
+      checar(await db.from('selection_cycles').update({ is_active: false }).eq('is_active', true).select());
+      if (!checar(await db.from('selection_cycles').update({ is_active: true }).eq('id', c.id).select()).length) throw new Error('Não foi possível abrir as inscrições.');
+    }
+    await renderSel(); status(c.is_active ? 'Inscrições encerradas.' : 'Inscrições abertas.');
+  });
+  if (d.ver) { const r = document.querySelector(`[data-det="${d.ver}"]`); r.hidden = !r.hidden; }
+  if (d.csv) baixarCsv();
+  if (d.delAp && confirm('Excluir esta inscrição? Não dá para desfazer.')) tentar(async () => {
+    if (!checar(await db.from('applications').delete().eq('id', d.delAp).select()).length) throw new Error('Nada foi excluído.');
+    inscritos = inscritos.filter(a => a.id !== d.delAp); listaSel(); status('Inscrição excluída.');
+  });
+  if (d.modelo) $('txt-sel').value = MODELOS_SEL[d.modelo];
+  if (d.gerarSel) {
+    const txt = $('txt-sel').value.trim();
+    if (!txt) { status('Escreva a mensagem antes de gerar.', true); return; }
+    const l = filtradosSel(), emails = l.map(a => a.email).filter(Boolean), zaps = l.filter(a => tel(a.phone));
+    const partes = []; for (let i = 0; i < emails.length; i += 30) partes.push(emails.slice(i, i + 30));
+    $('saida-sel').innerHTML = `<p>${emails.length} e-mails, ${zaps.length} WhatsApp.</p>` +
+      partes.map((p, i) => `<p><a class="btn" href="mailto:?bcc=${encodeURIComponent(p.join(','))}&subject=${encodeURIComponent('Processo seletivo LARC UFPE')}&body=${encodeURIComponent(txt)}">Abrir e-mail${partes.length > 1 ? ` (parte ${i + 1} de ${partes.length})` : ''}</a></p>`).join('') +
+      `<ul class="lista">${zaps.map(a => `<li>${esc(a.full_name)} <a href="https://wa.me/${tel(a.phone)}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Abrir no WhatsApp</a></li>`).join('')}</ul>`;
+  }
+});
+$('custom').addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if (t.id === 'ciclo-sel') { cicloId = Number(t.value); tentar(renderSel); }
+  if (t.id === 'f-etapa') { filtroEtapa = t.value; listaSel(); }
+  if (d.etapa) tentar(() => salvarInsc(d.etapa, { status: t.value }));
+  if (d.nota) tentar(() => salvarInsc(d.nota, { score: t.value === '' ? null : Number(t.value) }));
+  if (d.obs) tentar(() => salvarInsc(d.obs, { notes: t.value.trim() || null }));
+});
+$('custom').addEventListener('input', e => { if (e.target.id === 'f-busca') { buscaSel = e.target.value; const pos = e.target.selectionStart; listaSel(); const n = $('f-busca'); n.focus(); n.setSelectionRange(pos, pos); } });
+$('custom').addEventListener('submit', e => {
+  const f = e.target;
+  if (f.id === 'novo-ciclo') { e.preventDefault(); tentar(async () => { const r = checar(await db.from('selection_cycles').insert(dadosCiclo(f.elements)).select()); cicloId = r[0].id; await renderSel(); status('Ciclo criado. Clique em "Abrir inscrições" quando quiser começar.'); }); }
+  if (f.id === 'edit-ciclo') { e.preventDefault(); tentar(async () => { if (!checar(await db.from('selection_cycles').update(dadosCiclo(f.elements)).eq('id', cicloId).select()).length) throw new Error('Nada foi salvo.'); await renderSel(); status('Ciclo salvo.'); }); }
 });

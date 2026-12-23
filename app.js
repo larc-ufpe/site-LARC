@@ -4,14 +4,14 @@ const LINKS = { instagram: '', github: 'https://github.com/larc-ufpe', linkedin:
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 // Navegação por páginas (#/projetos, #/selecao, #/documentos, #/eventos)
-const ROTAS = { '/projetos': 'projetos', '/selecao': 'selecao', '/documentos': 'documentos', '/eventos': 'eventos' };
-const TITULOS = { home: 'LARC UFPE | Liga Acadêmica de Robótica e Controle', projetos: 'Atividades e projetos | LARC UFPE', selecao: 'Processo seletivo | LARC UFPE', documentos: 'Documentos | LARC UFPE', eventos: 'Calendário e eventos | LARC UFPE' };
+const ROTAS = { '/projetos': 'projetos', '/selecao': 'selecao', '/inscricao': 'inscricao', '/documentos': 'documentos', '/eventos': 'eventos' };
+const TITULOS = { home: 'LARC UFPE | Liga Acadêmica de Robótica e Controle', projetos: 'Atividades e projetos | LARC UFPE', selecao: 'Processo seletivo | LARC UFPE', inscricao: 'Inscrição | LARC UFPE', documentos: 'Documentos | LARC UFPE', eventos: 'Calendário e eventos | LARC UFPE' };
 let primeiraRota = true;
 function rota() {
   const p = ROTAS[location.hash.replace(/^#/, '')] || 'home';
   document.title = TITULOS[p];
   document.querySelectorAll('.pagina').forEach(s => { s.hidden = s.dataset.p !== p; });
-  document.querySelectorAll('nav a[data-p]').forEach(a => a.setAttribute('aria-current', a.dataset.p === p ? 'page' : 'false'));
+  document.querySelectorAll('nav a[data-p]').forEach(a => a.setAttribute('aria-current', a.dataset.p === p || (p === 'inscricao' && a.dataset.p === 'selecao') ? 'page' : 'false'));
   scrollTo(0, 0);
   const h = document.querySelector(`.pagina[data-p="${p}"] h1, .pagina[data-p="${p}"] h2`);
   if (h && !primeiraRota) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
@@ -60,7 +60,78 @@ Object.entries(LINKS).forEach(([k, v]) => {
   const a = $('ln-' + k);
   if (v) a.href = k === 'email' ? 'mailto:' + v : v; else a.hidden = true;
 });
-if (CONFIG.inscricaoUrl) $('inscricao').href = CONFIG.inscricaoUrl; else $('inscricao').hidden = true;
+
+// ---- Processo seletivo (ciclo ativo e formulário de inscrição)
+let cicloSel = null;
+const dataBR = d => new Date(d).toLocaleDateString('pt-BR');
+const VERSAO_INSC = 'selecao-2026-12';
+function mostrarCiclo() {
+  const agora = Date.now(), c = cicloSel;
+  const aberto = !!c && agora >= new Date(c.opens_at) && agora <= new Date(c.closes_at);
+  const edital = c && safeUrl(c.edital_url) ? ` <a href="${esc(safeUrl(c.edital_url))}" target="_blank" rel="noopener">Ver edital</a>` : '';
+  if (aberto) {
+    $('sel-status').innerHTML = `<div class="sel-faixa"><p><strong>Inscrições abertas</strong> até ${dataBR(c.closes_at)}${c.vagas ? ` · ${c.vagas} vagas` : ''}.${edital}</p></div>`;
+    $('inscricao').hidden = false;
+    $('insc-intro').textContent = `Preencha o formulário até ${dataBR(c.closes_at)}. Leva cerca de 5 minutos.`;
+    $('insc-form').hidden = $('insc-ok').hidden ? false : true;
+  } else if (!c && CONFIG.inscricaoUrl) {
+    $('sel-status').innerHTML = '';
+    $('inscricao').href = CONFIG.inscricaoUrl; $('inscricao').target = '_blank'; $('inscricao').rel = 'noopener'; $('inscricao').hidden = false;
+    $('insc-intro').textContent = 'As inscrições são feitas em formulário externo.';
+  } else {
+    $('sel-status').innerHTML = '<div class="sel-faixa"><p><strong>Inscrições encerradas no momento.</strong> Acompanhe nosso Instagram e e-mail para o próximo processo seletivo.</p></div>';
+    $('inscricao').hidden = true;
+    $('insc-intro').textContent = 'As inscrições não estão abertas no momento.';
+    $('insc-form').hidden = true;
+  }
+}
+async function carregarCiclo() {
+  try {
+    if (!db) throw new Error(configError);
+    const { data, error } = await db.from('selection_cycles').select('*').eq('is_active', true).maybeSingle();
+    if (error) throw error;
+    cicloSel = data;
+  } catch (e) {
+    console.error('selection_cycles', e);
+    repetir['sel-status'] = carregarCiclo;
+    $('sel-status').innerHTML = erroAmigavel('sel-status');
+    $('insc-intro').textContent = 'Não foi possível verificar as inscrições agora. Tente de novo em instantes.';
+    return;
+  }
+  mostrarCiclo();
+}
+function erroInscricao(err) {
+  const m = String(err && err.message || '');
+  if (err && err.code === '23505') return 'Já recebemos uma inscrição com este e-mail neste processo seletivo.';
+  if (err && err.code === '42501') return 'As inscrições não estão abertas no momento.';
+  if (/Muitas inscrições|Limite de inscrições/.test(m)) return m;
+  if (err && err.code === '23514') return 'Confira os campos: algum valor está fora do permitido.';
+  return 'Não foi possível enviar agora. Tente de novo em instantes.';
+}
+$('insc-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, v = Object.fromEntries(new FormData(f)), botao = f.querySelector('button'), aviso = $('insc-msg');
+  if (v.website) return;
+  const areas = [...f.querySelectorAll('[name=areas]:checked')].map(x => x.value);
+  if (!areas.length) { aviso.className = 'erro'; aviso.textContent = 'Escolha pelo menos uma área de interesse.'; return; }
+  if (!cicloSel) { aviso.className = 'erro'; aviso.textContent = 'As inscrições não estão abertas no momento.'; return; }
+  botao.disabled = true; aviso.className = ''; aviso.textContent = 'Enviando…';
+  try {
+    const id = crypto.randomUUID();
+    const { error } = await db.from('applications').insert({
+      id, cycle_id: cicloSel.id, full_name: v.full_name.trim(), email: v.email.trim().toLowerCase(), phone: v.phone.trim(),
+      course: v.course.trim() || null, period: v.period.trim() || null, areas, weekly_hours: Number(v.weekly_hours),
+      motivation: v.motivation.trim(), experience: v.experience.trim() || null, links: v.links.trim() || null, consent_version: VERSAO_INSC });
+    if (error) throw error;
+    f.reset(); f.hidden = true; aviso.textContent = '';
+    $('protocolo').textContent = id.slice(0, 8).toUpperCase();
+    $('insc-ok').hidden = false; scrollTo(0, 0);
+  } catch (err) {
+    console.error('applications', err);
+    aviso.className = 'erro'; aviso.textContent = erroInscricao(err); botao.disabled = false;
+  }
+});
+carregarCiclo();
 
 const repetir = {};
 const erroAmigavel = alvo => `<p class="erro">Não foi possível carregar esta seção agora. <button type="button" class="alt" data-retry="${alvo}">Tentar de novo</button></p>`;

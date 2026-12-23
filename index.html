@@ -24,9 +24,9 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "EducationalOrganization", "name": "LARC UFPE", "alternateName": "Liga Acadêmica de Robótica e Controle", "url": "https://larc-ufpe.github.io/site-LARC/", "logo": "https://larc-ufpe.github.io/site-LARC/icons/icon-512.png", "email": "larc.dee@ufpe.br", "parentOrganization": {"@type": "CollegeOrUniversity", "name": "Universidade Federal de Pernambuco"}, "sameAs": ["https://github.com/larc-ufpe"]}</script>
 <link rel="icon" href="./logo.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./tema.css?v=59d23d8">
-<link rel="stylesheet" href="./style.css?v=59d23d8">
-<script src="./tema.js?v=59d23d8"></script>
+<link rel="stylesheet" href="./tema.css?v=20261218">
+<link rel="stylesheet" href="./style.css?v=20261218">
+<script src="./tema.js?v=20261218"></script>
 </head>
 <body>
 <a class="pular" href="#paginas">Pular para o conteúdo</a>
@@ -83,7 +83,8 @@
 <p>Abrimos vagas a cada semestre para estudantes de qualquer curso. Não exigimos experiência prévia.</p>
 <h3 style="margin-top:2rem">Requisitos</h3>
 <ul class="bullets"><li>Matrícula ativa em curso de graduação.</li><li>Disponibilidade de 6 horas semanais.</li><li>Interesse em aprender e trabalhar em equipe.</li></ul>
-<a id="inscricao" class="btn grande" target="_blank" rel="noopener" style="margin-top:1rem">Preencher inscrição</a></div>
+<div id="sel-status" style="margin-top:1.5rem">Carregando…</div>
+<a id="inscricao" class="btn grande" href="#/inscricao" style="margin-top:1rem" hidden>Fazer inscrição</a></div>
 <div><h3>Etapas do edital</h3>
 <ol class="etapas">
 <li data-n="1"><strong>Inscrição</strong><span>Formulário online com dados e motivação.</span></li>
@@ -93,6 +94,30 @@
 </div></div>
 <div class="pagina interna" data-p="documentos" hidden><div class="wrap estreito">
 <h2>Documentos úteis</h2><div id="lista-documentos" class="caixa" style="margin-top:2rem"><div class="linha">Carregando…</div></div>
+</div></div>
+<div class="pagina interna" data-p="inscricao" hidden><div class="wrap estreito">
+<h2>Inscrição no processo seletivo</h2>
+<p id="insc-intro">Carregando…</p>
+<form id="insc-form" class="insc" hidden>
+<label>Nome completo<input name="full_name" required minlength="3" maxlength="120" autocomplete="name"></label>
+<label>E-mail<input name="email" type="email" required maxlength="160" autocomplete="email"></label>
+<label>Celular (WhatsApp, com DDD)<input name="phone" type="tel" required minlength="8" maxlength="30" autocomplete="tel" placeholder="(81) 90000-0000"></label>
+<label>Curso<input name="course" maxlength="120"></label>
+<label>Período<input name="period" maxlength="40" placeholder="ex.: 3º"></label>
+<label>Horas por semana que pode dedicar<input name="weekly_hours" type="number" min="0" max="60" required></label>
+<fieldset class="cheio"><legend>Áreas de interesse (escolha uma ou mais)</legend>
+<label class="chk"><input type="checkbox" name="areas" value="Robótica"> Robótica</label>
+<label class="chk"><input type="checkbox" name="areas" value="Controle"> Controle</label>
+<label class="chk"><input type="checkbox" name="areas" value="Automação"> Automação</label></fieldset>
+<label class="cheio">Por que você quer entrar na LARC?<textarea name="motivation" rows="5" required minlength="20" maxlength="2000"></textarea></label>
+<label class="cheio">Experiência prévia (opcional)<textarea name="experience" rows="3" maxlength="2000"></textarea></label>
+<label class="cheio">Links: GitHub, portfólio ou currículo (opcional)<input name="links" maxlength="500"></label>
+<label class="chk cheio"><input type="checkbox" name="consent" required> <span>Li e aceito a <a href="./privacidade.html" target="_blank" rel="noopener">política de privacidade</a> e autorizo o contato da liga por e-mail e WhatsApp sobre este processo seletivo.</span></label>
+<div class="oculto" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+<div class="cheio"><button class="grande">Enviar inscrição</button></div>
+</form>
+<p id="insc-msg" role="status"></p>
+<div id="insc-ok" class="caixa" style="padding:1.5rem" hidden><h3>Inscrição recebida!</h3><p>Seu protocolo é <strong id="protocolo"></strong>. Guarde esse código. O resultado de cada etapa será divulgado no Instagram e por e-mail e WhatsApp.</p><p><a class="btn" href="#/">Voltar ao início</a></p></div>
 </div></div>
 <div class="pagina interna" data-p="eventos" hidden><div class="wrap estreito">
 <h2>Calendário e eventos</h2><div id="lista-eventos" style="margin-top:2rem">Carregando…</div>
@@ -104,9 +129,9 @@
 </div><div class="wrap copy">© <span id="ano"></span> LARC UFPE. Todos os direitos reservados.</div></footer>
 <dialog id="modal"><button class="alt fechar" aria-label="Fechar">×</button><div id="modal-corpo"></div></dialog>
 <script src="./vendor/supabase-2.119.2.js"></script>
-<script src="./config.js?v=59d23d8"></script>
-<script src="./sessao.js?v=59d23d8"></script>
-<script src="./app.js?v=59d23d8"></script>
-<script src="./pwa.js?v=59d23d8"></script>
+<script src="./config.js?v=20261218"></script>
+<script src="./sessao.js?v=20261218"></script>
+<script src="./app.js?v=20261218"></script>
+<script src="./pwa.js"></script>
 </body>
 </html>
