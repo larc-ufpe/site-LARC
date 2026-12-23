@@ -21,6 +21,7 @@ for (const arq of fs.readdirSync(raiz).filter(f => f.endsWith('.html'))) {
 
   const partes = [];
   for (const m of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
+    if (/type="application\/ld\+json"/.test(m[1])) continue;
     const src = /\ssrc="(\.\/[^"?]+)/.exec(m[1]);
     if (src && fs.existsSync(path.join(raiz, src[1]))) partes.push(fs.readFileSync(path.join(raiz, src[1]), 'utf8'));
     else if (!src && m[2].trim()) partes.push(m[2]);
