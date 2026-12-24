@@ -22,6 +22,7 @@ const TABELAS = {
   disp: { nome: 'Disponibilidade', campos: [], custom: true },
   com: { nome: 'Membros e avisos', campos: [], custom: true },
   sel: { nome: 'Seleção', campos: [], custom: true },
+  galeria: { nome: 'Galeria', campos: [], custom: true },
   team: { nome: 'Direção', campos: [['name','Nome'],['role','Cargo','select', CARGOS_DIRECAO],['sort_order','Ordem','number'],['photo_url','Foto','file','image/*']] }
 };
 let tabela = 'projects', editando = null, registrosAtuais = [];
@@ -271,9 +272,14 @@ async function listar() {
     const reg = dados.find(r => String(r.id) === (editar || excluir));
     if (editar) { formulario(reg); $('editor').scrollIntoView(); }
     if (excluir && confirm('Excluir este registro?')) tentar(async () => {
+      let extras = [];
+      if (atual === 'projects') {
+        const m = await db.from('project_media').select('url,thumb_url').eq('project_id', reg.id);
+        if (!m.error) extras = m.data.flatMap(f => [f.url, f.thumb_url]);
+      }
       const apagados = checar(await db.from(atual).delete().eq('id', reg.id).select());
       if (!apagados.length) throw new Error('Nada foi excluído. Verifique as políticas RLS.');
-      await removerArquivos([reg.image_url, reg.file_url, reg.photo_url]);
+      await removerArquivos([reg.image_url, reg.file_url, reg.photo_url, ...extras]);
       status('Registro excluído.');
       editando = null;
       await listar();
@@ -440,7 +446,7 @@ $('custom').addEventListener('submit', e => {
 });
 
 // ---- Membros, aprovação e avisos (Edge Function + cópia oculta + WhatsApp) ----
-const CUSTOM = { disp: renderDisp, com: renderCom, sel: renderSel };
+const CUSTOM = { disp: renderDisp, com: renderCom, sel: renderSel, galeria: renderGaleria };
 let det = [], tpl = {};
 const tel = p => {
   const x = String(p || '').replace(/\D/g, '');
@@ -669,4 +675,88 @@ $('custom').addEventListener('submit', e => {
   const f = e.target;
   if (f.id === 'novo-ciclo') { e.preventDefault(); tentar(async () => { const r = checar(await db.from('selection_cycles').insert(dadosCiclo(f.elements)).select()); cicloId = r[0].id; await renderSel(); status('Ciclo criado. Clique em "Abrir inscrições" quando quiser começar.'); }); }
   if (f.id === 'edit-ciclo') { e.preventDefault(); tentar(async () => { if (!checar(await db.from('selection_cycles').update(dadosCiclo(f.elements)).eq('id', cicloId).select()).length) throw new Error('Nada foi salvo.'); await renderSel(); status('Ciclo salvo.'); }); }
+});
+
+// ---- Galeria de fotos dos projetos ----
+let galProjetos = [], galProjeto = null, galFotos = [];
+async function redimensionar(arq, max, qual) {
+  const img = await createImageBitmap(arq);
+  const k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', qual));
+}
+async function renderGaleria() {
+  galProjetos = checar(await db.from('projects').select('id,title,image_url').order('title'));
+  if (!galProjetos.some(p => p.id === galProjeto)) galProjeto = galProjetos[0]?.id ?? null;
+  if (galProjeto === null) { $('custom').innerHTML = '<h2>Galeria de fotos</h2><p>Cadastre um projeto primeiro, na aba Projetos.</p>'; return; }
+  galFotos = checar(await db.from('project_media').select('*').eq('project_id', galProjeto).order('position').order('id'));
+  const p = galProjetos.find(x => x.id === galProjeto);
+  $('custom').innerHTML = `<h2>Galeria de fotos</h2>
+  <div class="barra"><select id="gal-proj" aria-label="Projeto">${galProjetos.map(x => `<option value="${x.id}" ${x.id === galProjeto ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select><span>${galFotos.length} foto(s)</span></div>
+  <form id="gal-envio" class="barra" style="margin:1rem 0"><input id="gal-arq" type="file" accept="image/jpeg,image/png,image/webp" multiple required aria-label="Fotos"><button>Enviar fotos</button></form>
+  <p><small>Até 20 fotos por envio e 40 por projeto. As imagens são reduzidas automaticamente e ganham uma miniatura.</small></p>
+  <div class="gal-grade">${galFotos.map((f, i) => `<figure class="gal-item"><img src="${esc(safeUrl(f.thumb_url || f.url))}" alt="" loading="lazy">
+  <input data-leg="${f.id}" value="${esc(f.caption)}" maxlength="200" placeholder="Legenda (opcional)" aria-label="Legenda">
+  <div class="barra"><button type="button" class="alt" data-mover="${f.id}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Mover para antes">←</button><button type="button" class="alt" data-mover="${f.id}:1" ${i === galFotos.length - 1 ? 'disabled' : ''} aria-label="Mover para depois">→</button>
+  <button type="button" class="${p.image_url === f.url ? '' : 'alt'}" data-capa="${f.id}">${p.image_url === f.url ? 'Capa ✓' : 'Usar como capa'}</button><button type="button" class="alt" data-del-foto="${f.id}">Excluir</button></div></figure>`).join('')}</div>`;
+}
+async function enviarFotos() {
+  const arqs = [...$('gal-arq').files].filter(a => /^image\/(jpeg|png|webp)$/.test(a.type)).slice(0, 20);
+  if (!arqs.length) throw new Error('Escolha fotos JPG, PNG ou WebP.');
+  const base = galFotos.reduce((m, f) => Math.max(m, f.position), -1) + 1;
+  let feitas = 0;
+  try {
+    for (const [i, arq] of arqs.entries()) {
+      status(`Enviando ${i + 1} de ${arqs.length}…`);
+      const grande = await redimensionar(arq, 1600, .82), mini = await redimensionar(arq, 360, .75);
+      if (!grande || !mini) throw new Error(`Não foi possível ler a imagem "${arq.name}".`);
+      const nome = `galeria/${galProjeto}/${Date.now()}-${i}`;
+      const subir = async (blob, caminho) => { checar(await db.storage.from(CONFIG.bucket).upload(caminho, blob, { contentType: 'image/jpeg' })); return db.storage.from(CONFIG.bucket).getPublicUrl(caminho).data.publicUrl; };
+      const url = await subir(grande, nome + '.jpg'), thumb = await subir(mini, nome + '-t.jpg');
+      const r = await db.from('project_media').insert({ project_id: galProjeto, url, thumb_url: thumb, position: base + i }).select();
+      if (r.error) { await removerArquivos([url, thumb]).catch(console.error); throw r.error; }
+      feitas++;
+    }
+  } finally { await renderGaleria(); }
+  status(`${feitas} foto(s) enviada(s).`);
+}
+async function mudarFoto(id, dados) {
+  if (!checar(await db.from('project_media').update(dados).eq('id', id).select()).length) throw new Error('Nada foi salvo. Verifique as permissões.');
+}
+$('custom').addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if (t.id === 'gal-proj') { galProjeto = Number(t.value); tentar(renderGaleria); }
+  if (d.leg) tentar(async () => { await mudarFoto(d.leg, { caption: t.value.trim() || null }); status('Legenda salva.'); });
+});
+$('custom').addEventListener('submit', e => {
+  if (e.target.id !== 'gal-envio') return;
+  e.preventDefault();
+  const bs = e.target.querySelectorAll('button'); bs.forEach(b => { b.disabled = true; });
+  tentar(enviarFotos).finally(() => bs.forEach(b => { b.disabled = false; }));
+});
+$('custom').addEventListener('click', e => {
+  const d = e.target.dataset;
+  if (d.mover) tentar(async () => {
+    const [id, dir] = d.mover.split(':'), ordem = galFotos.map(f => String(f.id)), i = ordem.indexOf(id), j = i + Number(dir);
+    if (j < 0 || j >= ordem.length) return;
+    [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
+    await Promise.all(ordem.map((fid, pos) => ({ fid, pos })).filter(({ fid, pos }) => galFotos.find(f => String(f.id) === fid).position !== pos).map(({ fid, pos }) => mudarFoto(fid, { position: pos })));
+    await renderGaleria();
+  });
+  if (d.capa) tentar(async () => {
+    const f = galFotos.find(x => String(x.id) === d.capa);
+    if (!checar(await db.from('projects').update({ image_url: f.url }).eq('id', galProjeto).select()).length) throw new Error('Não foi possível definir a capa.');
+    await renderGaleria(); status('Capa definida.');
+  });
+  if (d.delFoto && confirm('Excluir esta foto?')) tentar(async () => {
+    const f = galFotos.find(x => String(x.id) === d.delFoto), p = galProjetos.find(x => x.id === galProjeto);
+    if (!checar(await db.from('project_media').delete().eq('id', f.id).select()).length) throw new Error('Nada foi excluído.');
+    if (p.image_url === f.url) checar(await db.from('projects').update({ image_url: null }).eq('id', galProjeto).select());
+    await removerArquivos([f.url, f.thumb_url]);
+    await renderGaleria(); status('Foto excluída.');
+  });
 });

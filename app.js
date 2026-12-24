@@ -163,16 +163,68 @@ function mostrarProjetos() {
   if (!cats.includes(cat)) cat = cats[0];
   $('pilulas').innerHTML = cats.map(c => `<button aria-pressed="${c === cat}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
   const l = projetos.filter(p => (p.category || 'Outros') === cat && (area === 'Todas' || p.area === area));
-  $('pastas').innerHTML = l.map(p => `<article class="pasta" tabindex="0" role="button" data-id="${p.id}">${safeUrl(p.image_url) ? `<img src="${esc(safeUrl(p.image_url))}" alt="" loading="lazy">` : `<span class="sub">${esc(p.area)}</span>`}<h3>${esc(p.title)}</h3></article>`).join('') || vazio;
+  $('pastas').innerHTML = l.map(p => { const fs = fotosDe(p), capa = safeUrl(p.image_url) || (fs[0] && fs[0].thumb); return `<article class="pasta" tabindex="0" role="button" data-id="${p.id}">${fs.length > 1 ? `<span class="pasta-fotos">${fs.length} fotos</span>` : ''}${capa ? `<img src="${esc(capa)}" alt="" loading="lazy">` : `<span class="sub">${esc(p.area)}</span>`}<h3>${esc(p.title)}</h3></article>`; }).join('') || vazio;
 }
 function abrirPasta(id) {
   const p = projetos.find(x => String(x.id) === String(id));
   if (!p) return;
-  $('modal-corpo').innerHTML = `<h3>${esc(p.title)}</h3>${safeUrl(p.image_url) ? `<img src="${esc(safeUrl(p.image_url))}" alt="${esc(p.title)}">` : ''}<p>${esc(p.description)}</p>
+  const fotos = fotosDe(p);
+  gal = { fotos, i: 0, titulo: p.title };
+  const midiaHtml = fotos.length > 1
+    ? `<div class="gal"><div class="gal-palco"><button type="button" class="gal-btn gal-ant" data-gal="-1" aria-label="Foto anterior">‹</button><img id="gal-img" alt="" draggable="false"><button type="button" class="gal-btn gal-prox" data-gal="1" aria-label="Próxima foto">›</button></div>
+       <p id="gal-leg" class="gal-leg" aria-live="polite"></p>
+       <div class="gal-tiras">${fotos.map((f, k) => `<button type="button" class="gal-tira" data-foto="${k}" aria-label="Foto ${k + 1}"><img src="${esc(f.thumb)}" alt="" loading="lazy"></button>`).join('')}</div></div>`
+    : fotos.length ? `<img src="${esc(fotos[0].url)}" alt="${esc(p.title)}">` : '';
+  $('modal').classList.toggle('largo', fotos.length > 1);
+  $('modal-corpo').innerHTML = `<h3>${esc(p.title)}</h3>${midiaHtml}<p>${esc(p.description)}</p>
   <div class="acoes">${safeUrl(p.link_url) ? `<a class="btn" href="${esc(safeUrl(p.link_url))}" target="_blank" rel="noopener">Abrir link</a>` : ''}${safeUrl(p.file_url) ? `<a class="btn sec" href="${esc(safeUrl(p.file_url))}" target="_blank" rel="noopener">Baixar documento</a>` : ''}</div>`;
   $('modal').showModal();
+  if (fotos.length > 1) mostrarFoto(0);
 }
-carregar('projects', 'id', 'pastas', d => { projetos = d; mostrarProjetos(); });
+$('modal').addEventListener('click', e => {
+  const g = e.target.closest('[data-gal]'), t = e.target.closest('[data-foto]');
+  if (g) mostrarFoto(gal.i + Number(g.dataset.gal));
+  if (t) mostrarFoto(Number(t.dataset.foto));
+});
+$('modal').addEventListener('keydown', e => {
+  if (gal.fotos.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); mostrarFoto(gal.i + (e.key === 'ArrowRight' ? 1 : -1)); }
+});
+let xIni = null;
+$('modal').addEventListener('pointerdown', e => { xIni = e.target.closest('.gal-palco') && !e.target.closest('button') ? e.clientX : null; });
+$('modal').addEventListener('pointerup', e => {
+  if (xIni === null) return;
+  const dx = e.clientX - xIni; xIni = null;
+  if (Math.abs(dx) > 50) mostrarFoto(gal.i + (dx < 0 ? 1 : -1));
+});
+let midia = {};
+async function carregarMidia() {
+  try {
+    if (!db) return;
+    const { data, error } = await db.from('project_media').select('id,project_id,url,thumb_url,caption,position').order('position').order('id');
+    if (error) throw error;
+    midia = {};
+    for (const m of data) (midia[m.project_id] = midia[m.project_id] || []).push(m);
+    mostrarProjetos();
+  } catch (e) { console.warn('project_media', e); }
+}
+function fotosDe(p) {
+  const l = (midia[p.id] || []).filter(m => safeUrl(m.url)).map(m => ({ url: safeUrl(m.url), thumb: safeUrl(m.thumb_url) || safeUrl(m.url), legenda: m.caption || '' }));
+  const capa = safeUrl(p.image_url);
+  if (capa && !l.some(f => f.url === capa)) l.unshift({ url: capa, thumb: capa, legenda: '' });
+  return l;
+}
+let gal = { fotos: [], i: 0, titulo: '' };
+function mostrarFoto(i) {
+  const n = gal.fotos.length;
+  if (!n) return;
+  gal.i = (i + n) % n;
+  const f = gal.fotos[gal.i], img = $('gal-img');
+  img.src = f.url; img.alt = f.legenda || `${gal.titulo}, foto ${gal.i + 1}`;
+  $('gal-leg').textContent = `${gal.i + 1} / ${n}${f.legenda ? ' · ' + f.legenda : ''}`;
+  document.querySelectorAll('.gal-tira').forEach((b, k) => b.setAttribute('aria-current', k === gal.i ? 'true' : 'false'));
+  new Image().src = gal.fotos[(gal.i + 1) % n].url;
+}
+carregar('projects', 'id', 'pastas', d => { projetos = d; mostrarProjetos(); carregarMidia(); });
 $('pilulas').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { cat = b.dataset.cat; mostrarProjetos(); } });
 $('area').addEventListener('change', e => { area = e.target.value; mostrarProjetos(); });
 $('pastas').addEventListener('click', e => { const c = e.target.closest('.pasta'); if (c) abrirPasta(c.dataset.id); });

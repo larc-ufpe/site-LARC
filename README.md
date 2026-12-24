@@ -17,12 +17,12 @@ Endereço: https://larc-ufpe.github.io/site-LARC/
 | `og.png`, `sitemap.xml` | Imagem de pré-visualização (WhatsApp, Instagram) e mapa do site |
 | `404.html` | Página de erro própria (usa o caminho `/site-LARC/`; ajuste se mudar o endereço) |
 | `vendor/` | Biblioteca do Supabase hospedada aqui (atualize o nome do arquivo e as 3 páginas ao trocar de versão) |
-| `supabase/` | Scripts SQL numerados (o `06` cria o processo seletivo: ciclos e inscrições) |
+| `supabase/` | Scripts SQL numerados (o `06` cria o processo seletivo e o `07`, a galeria de fotos dos projetos) |
 | `scripts/verificar.mjs` | Verificação automática antes de publicar |
 | `.github/workflows/` | Verificação, versão dos arquivos e manutenção semanal |
 
 ## Banco de dados (Supabase)
-Rode no SQL Editor, **na ordem**, uma consulta por arquivo: `supabase/01` → `06`.
+Rode no SQL Editor, **na ordem**, uma consulta por arquivo: `supabase/01` → `07`.
 Os scripts podem ser repetidos sem problema. Depois, guarde aqui qualquer mudança nova de banco como um arquivo `06_...sql`.
 
 ## Configurações do Supabase que não ficam no código
@@ -57,3 +57,9 @@ Mantenha pelo menos dois admins, verificação em duas etapas no GitHub e no Sup
 - Freios contra abuso no banco: e-mail único por ciclo, no máximo 30 inscrições a cada 10 minutos e 600 por ciclo. Se houver spam, apague as linhas na aba Seleção. Para barrar robôs de forma mais forte, o caminho é um formulário que passe por uma Edge Function com CAPTCHA.
 - As inscrições com mais de 12 meses são apagadas automaticamente (precisa da extensão `pg_cron`).
 - `inscricaoUrl` no `config.js` só é usada se não houver nenhum ciclo cadastrado.
+
+## Galeria de fotos dos projetos
+- No painel, aba **Galeria**: escolha o projeto, envie até 20 fotos de uma vez (JPG, PNG ou WebP), edite legendas, mude a ordem com as setas, escolha a capa e exclua. Cada foto é reduzida (até 1600 px) e ganha uma miniatura (360 px); o limite é 40 fotos por projeto.
+- No site, a pasta do projeto abre uma galeria com setas, miniaturas, legenda, teclado (← →) e arrastar no celular. Pastas com várias fotos mostram o selo "N fotos".
+- Ao excluir um projeto ou uma foto pelo painel, os arquivos também saem do armazenamento.
+- Sem o SQL `07`, o site continua funcionando e mostra apenas a imagem de capa.
